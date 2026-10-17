@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class BackendUploadData {
+  final String fileId;
+  final String filename;
+  final String extension;
+  final int size;
+  final int rows;
+  final int columnsCount;
+  final String status;
+
+  BackendUploadData({
+    required this.fileId,
+    required this.filename,
+    required this.extension,
+    required this.size,
+    required this.rows,
+    required this.columnsCount,
+    required this.status,
+  });
+
+  factory BackendUploadData.fromJson(Map<String, dynamic> json) {
+    return BackendUploadData(
+      fileId: json['file_id']?.toString() ?? '',
+      filename: json['filename']?.toString() ?? '',
+      extension: json['extension']?.toString() ?? '',
+      size: (json['size'] as num?)?.toInt() ?? 0,
+      rows: (json['rows'] as num?)?.toInt() ?? 0,
+      columnsCount: (json['columns_count'] as num?)?.toInt() ?? 0,
+      status: json['status']?.toString() ?? 'uploaded',
+    );
+  }
+}
+
+class BackendUnderstandingResult {
+  final String fileId;
+  final String filename;
+  final dynamic rawUnderstanding;
+  final List<String> extractedInsights;
+
+  BackendUnderstandingResult({
+    required this.fileId,
+    required this.filename,
+    required this.rawUnderstanding,
+    required this.extractedInsights,
+  });
+
+  factory BackendUnderstandingResult.fromJson(Map<String, dynamic> json) {
+    final raw = json['understanding'];
+    final insights = <String>[];
+
+    if (raw != null) {
+      if (raw is Map) {
+        raw.forEach((k, v) {
+          if (v is String) {
+            insights.add('$k: $v');
+          } else if (v is List) {
+            insights.add('$k: ${v.join('، ')}');
+          } else if (v is Map) {
+            insights.add('$k: ${v.entries.map((e) => "${e.key}: ${e.value}").join(" | ")}');
+          } else {
+            insights.add('$k: $v');
+          }
+        });
+      } else if (raw is List) {
+        for (final item in raw) {
+          insights.add(item.toString());
+        }
+      } else {
+        insights.add(raw.toString());
+      }
+    }
+
+    return BackendUnderstandingResult(
+      fileId: json['file_id']?.toString() ?? '',
+      filename: json['filename']?.toString() ?? '',
+      rawUnderstanding: raw,
+      extractedInsights: insights,
+    );
+  }
+}
+
+class BackendApiService {
+  static String? _customBaseUrl;
+
+  /// Default live backend URL hosted on Render
+  static const String liveBackendUrl = 'https://stockmind-2xhe.onrender.com';
+
+  /// Returns live Render URL by default across all platforms (Android, Web, iOS, Desktop)
+  static String get defaultBaseUrl => liveBackendUrl;
+
+  static String get baseUrl => _customBaseUrl ?? defaultBaseUrl;
+
+  static void setBaseUrl(String url) {
+    String cleanUrl = url.trim();
+    if (cleanUrl.endsWith('/')) {
+      cleanUrl = cleanUrl.substring(0, cleanUrl.length - 1);
+    }
+    _customBaseUrl = cleanUrl;
+  }
+
+  /// Check /api/health/
+  static Future<Map<String, dynamic>> checkHealth() async {
+    final uri = Uri.parse('$baseUrl/api/health/');
+    try {
+      final response = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final body = jsonDecode(utf8.decode(response.bodyBytes));
+        return {
+          'online': true,
+          'message': body['message'] ?? 'الباك إند متصل ويعمل بنجاح',
+        };
+      }
+      return {
+        'online': false,
+        'message': 'استجاب الخادم برمز (${response.statusCode})',
+      };
+    } catch (e) {
+      return {
+        'online': false,
+        'message': 'تعذر الاتصال بالخادم على $baseUrl: $e',
+      };
+    }
+  }
+
+  /// Upload file to Django Backend: POST /api/upload/
+  static Future<BackendUploadData> uploadFile({
+    required List<int> bytes,
+    required String fileName,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/upload/');
+    final request = http.MultipartRequest('POST', uri);
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: fileName,
+      ),
+    );
+
+    http.StreamedResponse streamedResponse;
+    try {
+      streamedResponse = await request.send().timeout(const Duration(seconds: 240));
+    } catch (e) {
+      throw Exception('فشل الاتصال بالباك إند أثناء رفع الملف ($baseUrl): $e');
+    }
+
+    final response = await http.Response.fromStream(streamedResponse);
+    Map<String, dynamic> decoded = {};
+    try {
+      final decodedJson = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decodedJson is Map<String, dynamic>) {
+        decoded = decodedJson;
+      }
+    } catch (_) {
+      // Proxy or Cloudflare HTML error response
+    }
+
+    if (response.statusCode == 201 || (response.statusCode == 200 && decoded['status'] == 'success')) {
+      final dataMap = decoded['data'] as Map<String, dynamic>? ?? {};
+      return BackendUploadData.fromJson(dataMap);
+    } else {
+      final errorMsg = decoded['message'] ?? 'استجاب الخادم السحابي برمز (${response.statusCode})';
+      throw Exception(errorMsg);
+    }
+  }
+
+  /// Call AI Understanding: POST /api/upload/<uuid:file_id>/understand/
+  static Future<BackendUnderstandingResult> understandData(String fileId) async {
+    final uri = Uri.parse('$baseUrl/api/upload/$fileId/understand/');
+    http.Response response;
+    try {
+      response = await http.post(uri).timeout(const Duration(seconds: 60));
+    } catch (e) {
+      throw Exception('تعذر استلام نتيجة تحليل الذكاء الاصطناعي من الباك إند: $e');
+    }
+
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (response.statusCode == 200 && decoded['status'] == 'success') {
+      final dataMap = decoded['data'] as Map<String, dynamic>;
+      return BackendUnderstandingResult.fromJson(dataMap);
+    } else {
+      final errorMsg = decoded['message'] ?? 'فشل تحليل الذكاء الاصطناعي في الباك إند';
+      throw Exception(errorMsg);
+    }
+  }
+
+  /// Get file status: GET /api/upload/<uuid:file_id>/status/
+  static Future<Map<String, dynamic>> getFileStatus(String fileId) async {
+    final uri = Uri.parse('$baseUrl/api/upload/$fileId/status/');
+    final response = await http.get(uri).timeout(const Duration(seconds: 10));
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  /// Delete uploaded file: DELETE /api/upload/<uuid:file_id>/
+  static Future<bool> deleteFile(String fileId) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/upload/$fileId/');
+      final response = await http.delete(uri).timeout(const Duration(seconds: 10));
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+}
