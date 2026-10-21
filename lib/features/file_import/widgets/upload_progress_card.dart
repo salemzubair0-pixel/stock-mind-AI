@@ -39,11 +39,7 @@ class UploadProgressCard extends StatelessWidget {
                 color: AppTheme.primaryDark,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.sync,
-                size: 14,
-                color: Colors.white,
-              ),
+              child: const Icon(Icons.sync, size: 14, color: Colors.white),
             ),
           ],
         ),
@@ -70,7 +66,7 @@ class UploadProgressCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               const Text(
-                'اتصال آمن ومشفر (TLS 1.3)',
+                'اتصال آمن',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -93,11 +89,8 @@ class UploadProgressCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'يتم نقل الحزم البيانية مباشرة إلى خوادم التخزين السحابي بأمان فائق.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppTheme.textSecondary,
-          ),
+          'يتم نقل الحزم البيانية مباشرة إلى خوادم التخزين السحابي بأمان.',
+          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -158,7 +151,10 @@ class UploadProgressCard extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryBg.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(12),
@@ -184,7 +180,9 @@ class UploadProgressCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: file.progress,
                     backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accent),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppTheme.accent,
+                    ),
                   ),
                 ),
               ),
@@ -192,7 +190,10 @@ class UploadProgressCard extends StatelessWidget {
 
               // 3-Metric Boxes
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.background,
                   borderRadius: BorderRadius.circular(14),
@@ -319,11 +320,11 @@ class UploadProgressCard extends StatelessWidget {
                 isDone: true,
               ),
               const SizedBox(height: 8),
-              _buildPipelineItem(
-                title: 'تشفير القنوات وفق معيار AES-256',
-                status: 'مكتمل',
-                isDone: true,
-              ),
+              // _buildPipelineItem(
+              //   title: 'تشفير القنوات وفق معيار AES-256',
+              //   status: 'مكتمل',
+              //   isDone: true,
+              // ),
               const SizedBox(height: 8),
               _buildPipelineItem(
                 title: 'تدفق حزم البيانات الثنائية',

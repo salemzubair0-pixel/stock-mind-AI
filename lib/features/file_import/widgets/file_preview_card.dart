@@ -35,7 +35,11 @@ class FilePreviewCard extends StatelessWidget {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.verified_outlined, size: 16, color: AppTheme.success),
+                Icon(
+                  Icons.verified_outlined,
+                  size: 16,
+                  color: AppTheme.success,
+                ),
                 SizedBox(width: 6),
                 Text(
                   'جاهز للتحليل',
@@ -103,7 +107,9 @@ class FilePreviewCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFFF0FDF4),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: AppTheme.accent.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: const Icon(
                           Icons.table_chart_outlined,
@@ -112,7 +118,10 @@ class FilePreviewCard extends StatelessWidget {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.primaryDark,
                           borderRadius: BorderRadius.circular(4),
@@ -171,7 +180,10 @@ class FilePreviewCard extends StatelessWidget {
 
               // Rows and Columns metrics box
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.background,
                   borderRadius: BorderRadius.circular(14),
@@ -351,19 +363,25 @@ class FilePreviewCard extends StatelessWidget {
               _buildCheckItem(
                 title: 'صيغة الملف وترميز النصوص (UTF-8)',
                 status: file.encodingStatus,
-                statusColor: file.isEncodingValid ? AppTheme.success : AppTheme.error,
+                statusColor: file.isEncodingValid
+                    ? AppTheme.success
+                    : AppTheme.error,
               ),
               const Divider(height: 18),
               _buildCheckItem(
                 title: 'تطابق الحقول الزمنية والمالية',
                 status: file.fieldsMatchStatus,
-                statusColor: file.isFieldsMatchValid ? AppTheme.success : AppTheme.warning,
+                statusColor: file.isFieldsMatchValid
+                    ? AppTheme.success
+                    : AppTheme.warning,
               ),
               const Divider(height: 18),
               _buildCheckItem(
                 title: 'الخلو من البيانات المعطوبة',
                 status: '${file.dataPurityPercentage.toStringAsFixed(1)}%',
-                statusColor: file.dataPurityPercentage >= 95.0 ? AppTheme.success : AppTheme.warning,
+                statusColor: file.dataPurityPercentage >= 95.0
+                    ? AppTheme.success
+                    : AppTheme.warning,
               ),
             ],
           ),
@@ -399,10 +417,7 @@ class FilePreviewCard extends StatelessWidget {
             SizedBox(width: 6),
             Text(
               'نقل محمي ومشفر بالكامل بتشفير AES-256 القياسي',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppTheme.textSecondary,
-              ),
+              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
             ),
           ],
         ),
@@ -422,10 +437,7 @@ class FilePreviewCard extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppTheme.textPrimary,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary),
           ),
         ),
         Text(

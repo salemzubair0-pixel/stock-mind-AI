@@ -81,15 +81,15 @@ class FileImportMobileView extends StatelessWidget {
               if (uploadState == ImportUploadState.idle) ...[
                 QuickImportOptionsMobile(
                   onLocalPick: onPickFile,
-                  onCloudPick: onPickFile,
+                  // onCloudPick: onPickFile,
                 ),
               ],
 
-              const SizedBox(height: 32),
+              // const SizedBox(height: 32),
 
               // Demo State Switcher (To easily test and demonstrate all 5 screenshot states)
-              _buildDemoStateBar(),
-              const SizedBox(height: 20),
+              // _buildDemoStateBar(),
+              // const SizedBox(height: 20),
             ],
           ),
         ),
@@ -111,10 +111,7 @@ class FileImportMobileView extends StatelessWidget {
         );
 
       case ImportUploadState.uploading:
-        return UploadProgressCard(
-          file: currentFile,
-          onCancel: onCancelUpload,
-        );
+        return UploadProgressCard(file: currentFile, onCancel: onCancelUpload);
 
       case ImportUploadState.success:
         return UploadSuccessCard(
@@ -132,77 +129,77 @@ class FileImportMobileView extends StatelessWidget {
     }
   }
 
-  Widget _buildDemoStateBar() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.tune, size: 16, color: AppTheme.primaryDark),
-              const SizedBox(width: 6),
-              Text(
-                'استعراض الحالات الخمس (Demo Selector):',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textSecondary.withValues(alpha: 0.9),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildDemoButton('1. البداية', ImportUploadState.idle),
-                const SizedBox(width: 6),
-                _buildDemoButton('2. تحديد الملف', ImportUploadState.fileSelected),
-                const SizedBox(width: 6),
-                _buildDemoButton('3. الرفع', ImportUploadState.uploading),
-                const SizedBox(width: 6),
-                _buildDemoButton('4. النجاح', ImportUploadState.success),
-                const SizedBox(width: 6),
-                _buildDemoButton('5. الخطأ', ImportUploadState.error),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // Widget _buildDemoStateBar() {
+  //   return Container(
+  //     padding: const EdgeInsets.all(12),
+  //     decoration: BoxDecoration(
+  //       color: AppTheme.surface,
+  //       borderRadius: BorderRadius.circular(14),
+  //       border: Border.all(color: AppTheme.border),
+  //     ),
+  //     child: Column(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         Row(
+  //           children: [
+  //             const Icon(Icons.tune, size: 16, color: AppTheme.primaryDark),
+  //             const SizedBox(width: 6),
+  //             Text(
+  //               'استعراض الحالات الخمس (Demo Selector):',
+  //               style: TextStyle(
+  //                 fontSize: 11,
+  //                 fontWeight: FontWeight.bold,
+  //                 color: AppTheme.textSecondary.withValues(alpha: 0.9),
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //         const SizedBox(height: 8),
+  //         SingleChildScrollView(
+  //           scrollDirection: Axis.horizontal,
+  //           child: Row(
+  //             children: [
+  //               _buildDemoButton('1. البداية', ImportUploadState.idle),
+  //               const SizedBox(width: 6),
+  //               _buildDemoButton('2. تحديد الملف', ImportUploadState.fileSelected),
+  //               const SizedBox(width: 6),
+  //               _buildDemoButton('3. الرفع', ImportUploadState.uploading),
+  //               const SizedBox(width: 6),
+  //               _buildDemoButton('4. النجاح', ImportUploadState.success),
+  //               const SizedBox(width: 6),
+  //               _buildDemoButton('5. الخطأ', ImportUploadState.error),
+  //             ],
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
-  Widget _buildDemoButton(String label, ImportUploadState targetState) {
-    final isSelected = uploadState == targetState;
-    return GestureDetector(
-      onTap: () => onSimulateStateChange(targetState),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryDark : AppTheme.background,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? AppTheme.primaryDark : AppTheme.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : AppTheme.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildDemoButton(String label, ImportUploadState targetState) {
+  //   final isSelected = uploadState == targetState;
+  //   return GestureDetector(
+  //     onTap: () => onSimulateStateChange(targetState),
+  //     child: Container(
+  //       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+  //       decoration: BoxDecoration(
+  //         color: isSelected ? AppTheme.primaryDark : AppTheme.background,
+  //         borderRadius: BorderRadius.circular(8),
+  //         border: Border.all(
+  //           color: isSelected ? AppTheme.primaryDark : AppTheme.border,
+  //         ),
+  //       ),
+  //       child: Text(
+  //         label,
+  //         style: TextStyle(
+  //           fontSize: 11,
+  //           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+  //           color: isSelected ? Colors.white : AppTheme.textSecondary,
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   void _showHelpBottomSheet(BuildContext context) {
     showModalBottomSheet(

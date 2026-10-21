@@ -32,7 +32,9 @@ class UploadSuccessCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppTheme.successBg,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppTheme.accent.withValues(alpha: 0.3),
+                ),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -112,18 +114,17 @@ class UploadSuccessCard extends StatelessWidget {
                     color: AppTheme.primaryDark,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.check,
-                    size: 44,
-                    color: Colors.white,
-                  ),
+                  child: const Icon(Icons.check, size: 44, color: Colors.white),
                 ),
               ),
             ),
             Positioned(
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -161,7 +162,7 @@ class UploadSuccessCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'تم استلام وتأكيد سلامة الملف بالكامل في بيئة التخزين المشفرة، وهو جاهز الآن لخطوة المعالجة التالية.',
+          'تم استلام وتأكيد سلامة الملف بالكامل، وهو جاهز الآن لخطوة المعالجة التالية.',
           style: TextStyle(
             fontSize: 13,
             color: AppTheme.textSecondary,
@@ -236,11 +237,16 @@ class UploadSuccessCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF0FDF4),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: AppTheme.accent.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: const Text(
                         'Excel Spreadsheet',
@@ -266,7 +272,9 @@ class UploadSuccessCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: 1.0,
                     backgroundColor: Color(0xFFE2E8F0),
-                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryDark),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppTheme.primaryDark,
+                    ),
                   ),
                 ),
               ),
@@ -275,23 +283,23 @@ class UploadSuccessCard extends StatelessWidget {
               // 3 Tech Metrics Row
               Row(
                 children: [
-                  // Encryption
-                  Expanded(
-                    child: _buildMetricTile(
-                      title: 'نوع التشفير',
-                      value: file.encryptionStandard,
-                      icon: Icons.lock_outline,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                  // // Encryption
+                  // Expanded(
+                  //   child: _buildMetricTile(
+                  //     title: 'نوع التشفير',
+                  //     value: file.encryptionStandard,
+                  //     icon: Icons.lock_outline,
+                  //   ),
+                  // ),
+                  // const SizedBox(width: 10),
                   // Matrix Records
                   Expanded(
                     child: _buildMetricTile(
                       title: 'حجم البيانات',
                       value: file.matrixRecords.toString().replaceAllMapped(
-                            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                            (m) => '${m[1]},',
-                          ),
+                        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                        (m) => '${m[1]},',
+                      ),
                       icon: Icons.dataset_outlined,
                     ),
                   ),
@@ -310,7 +318,10 @@ class UploadSuccessCard extends StatelessWidget {
 
               // Isolation storage notice
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.background,
                   borderRadius: BorderRadius.circular(10),
@@ -318,7 +329,11 @@ class UploadSuccessCard extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.shield_outlined, size: 16, color: AppTheme.textSecondary),
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 16,
+                      color: AppTheme.textSecondary,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -348,7 +363,11 @@ class UploadSuccessCard extends StatelessWidget {
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.lightbulb_outline, size: 22, color: AppTheme.primaryDark),
+              Icon(
+                Icons.lightbulb_outline,
+                size: 22,
+                color: AppTheme.primaryDark,
+              ),
               SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -392,7 +411,11 @@ class UploadSuccessCard extends StatelessWidget {
             icon: const Icon(Icons.arrow_back, size: 18, color: Colors.white),
             label: const Text(
               'متابعة إلى خطوة المعالجة',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryDark,
@@ -453,7 +476,10 @@ class UploadSuccessCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               title,
-              style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppTheme.textSecondary,
+              ),
               maxLines: 1,
             ),
           ),

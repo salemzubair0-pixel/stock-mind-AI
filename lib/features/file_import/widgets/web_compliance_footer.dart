@@ -10,9 +10,7 @@ class WebComplianceFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
       decoration: const BoxDecoration(
         color: AppTheme.surface,
-        border: Border(
-          top: BorderSide(color: AppTheme.border, width: 1),
-        ),
+        border: Border(top: BorderSide(color: AppTheme.border, width: 1)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -41,46 +39,47 @@ class WebComplianceFooter extends StatelessWidget {
                   color: AppTheme.textSecondary.withValues(alpha: 0.8),
                 ),
               ),
+
               // ISO Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.background,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.verified_outlined, size: 14, color: AppTheme.accent),
-                    SizedBox(width: 6),
-                    Text(
-                      'ISO 27001 Certified',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-              // AES Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.background,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.lock_outline, size: 14, color: AppTheme.primary),
-                    SizedBox(width: 6),
-                    Text(
-                      'تشفير أمن بنكي bit AES-256',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
+              // Container(
+              //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              //   decoration: BoxDecoration(
+              //     color: AppTheme.background,
+              //     borderRadius: BorderRadius.circular(6),
+              //     border: Border.all(color: AppTheme.border),
+              //   ),
+              //   child: const Row(
+              //     mainAxisSize: MainAxisSize.min,
+              //     children: [
+              //       Icon(Icons.verified_outlined, size: 14, color: AppTheme.accent),
+              //       SizedBox(width: 6),
+              //       Text(
+              //         'ISO 27001 Certified',
+              //         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+              //       ),
+              //     ],
+              //   ),
+              // ),
+              // // AES Badge
+              // Container(
+              //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              //   decoration: BoxDecoration(
+              //     color: AppTheme.background,
+              //     borderRadius: BorderRadius.circular(6),
+              //     border: Border.all(color: AppTheme.border),
+              //   ),
+              //   child: const Row(
+              //     mainAxisSize: MainAxisSize.min,
+              //     children: [
+              //       Icon(Icons.lock_outline, size: 14, color: AppTheme.primary),
+              //       SizedBox(width: 6),
+              //       Text(
+              //         'تشفير أمن بنكي bit AES-256',
+              //         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+              //       ),
+              //     ],
+              //   ),
+              // ),
             ],
           ),
 

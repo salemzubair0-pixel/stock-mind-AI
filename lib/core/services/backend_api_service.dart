@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../models/backend_analysis_result.dart';
+
 class BackendUploadData {
   final String fileId;
   final String filename;
@@ -59,7 +61,9 @@ class BackendUnderstandingResult {
           } else if (v is List) {
             insights.add('$k: ${v.join('، ')}');
           } else if (v is Map) {
-            insights.add('$k: ${v.entries.map((e) => "${e.key}: ${e.value}").join(" | ")}');
+            insights.add(
+              '$k: ${v.entries.map((e) => "${e.key}: ${e.value}").join(" | ")}',
+            );
           } else {
             insights.add('$k: $v');
           }
@@ -129,53 +133,127 @@ class BackendApiService {
   static Future<BackendUploadData> uploadFile({
     required List<int> bytes,
     required String fileName,
+    http.Client? client,
   }) async {
     final uri = Uri.parse('$baseUrl/api/upload/');
-    final request = http.MultipartRequest('POST', uri);
 
-    request.files.add(
-      http.MultipartFile.fromBytes(
-        'file',
-        bytes,
-        filename: fileName,
-      ),
-    );
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['Accept'] = 'application/json'
+      ..files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+      );
 
-    http.StreamedResponse streamedResponse;
+    final ownsClient = client == null;
+    final requestClient = client ?? http.Client();
+
+    late http.Response response;
+
     try {
-      streamedResponse = await request.send().timeout(const Duration(seconds: 240));
+      final streamedResponse = await requestClient
+          .send(request)
+          .timeout(const Duration(seconds: 240));
+
+      response = await http.Response.fromStream(streamedResponse);
+    } on TimeoutException {
+      throw Exception('انتهت مهلة رفع الملف. حاول مجددًا.');
     } catch (e) {
-      throw Exception('فشل الاتصال بالباك إند أثناء رفع الملف ($baseUrl): $e');
+      throw Exception('تعذر رفع الملف إلى الخادم: $e');
+    } finally {
+      if (ownsClient) {
+        requestClient.close();
+      }
     }
 
-    final response = await http.Response.fromStream(streamedResponse);
     Map<String, dynamic> decoded = {};
+
     try {
-      final decodedJson = jsonDecode(utf8.decode(response.bodyBytes));
-      if (decodedJson is Map<String, dynamic>) {
-        decoded = decodedJson;
+      final value = jsonDecode(utf8.decode(response.bodyBytes));
+
+      if (value is Map) {
+        decoded = Map<String, dynamic>.from(value);
       }
     } catch (_) {
-      // Proxy or Cloudflare HTML error response
+      // تجاهل صفحات الخطأ غير المهيكلة.
     }
 
-    if (response.statusCode == 201 || (response.statusCode == 200 && decoded['status'] == 'success')) {
-      final dataMap = decoded['data'] as Map<String, dynamic>? ?? {};
-      return BackendUploadData.fromJson(dataMap);
-    } else {
-      final errorMsg = decoded['message'] ?? 'استجاب الخادم السحابي برمز (${response.statusCode})';
-      throw Exception(errorMsg);
+    if ((response.statusCode == 201 || response.statusCode == 200) &&
+        decoded['status'] == 'success') {
+      final value = decoded['data'];
+
+      if (value is! Map) {
+        throw Exception('استجابة الرفع لا تحتوي على بيانات الملف.');
+      }
+
+      final uploaded = BackendUploadData.fromJson(
+        Map<String, dynamic>.from(value),
+      );
+
+      if (uploaded.fileId.isEmpty) {
+        throw Exception('لم يرجع الخادم معرّف الملف.');
+      }
+
+      return uploaded;
     }
+
+    final message =
+        decoded['message'] ??
+        decoded['error'] ??
+        'فشل الرفع. رمز الخادم: ${response.statusCode}';
+
+    throw Exception(message.toString());
+  }
+
+  static Future<BackendAnalysisResult> analyzeFile(String fileId) async {
+    final uri = Uri.parse('$baseUrl/api/upload/$fileId/analyze/');
+
+    http.Response response;
+
+    try {
+      response = await http
+          .post(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 240));
+    } on TimeoutException {
+      throw Exception('انتهت مهلة التحليل. تحقق من الخادم ثم حاول مجددًا.');
+    } catch (e) {
+      throw Exception('تعذر الاتصال بالخادم لتحليل الملف: $e');
+    }
+
+    Map<String, dynamic> decoded = {};
+
+    try {
+      final value = jsonDecode(utf8.decode(response.bodyBytes));
+
+      if (value is Map) {
+        decoded = Map<String, dynamic>.from(value);
+      }
+    } catch (_) {
+      // قد يرجع الخادم صفحة خطأ بدل JSON.
+    }
+
+    if (response.statusCode == 200 && decoded['success'] == true) {
+      return BackendAnalysisResult.fromJson(decoded);
+    }
+
+    final message =
+        decoded['error'] ??
+        decoded['message'] ??
+        'فشل التحليل. رمز الخادم: ${response.statusCode}';
+
+    throw Exception(message.toString());
   }
 
   /// Call AI Understanding: POST /api/upload/<uuid:file_id>/understand/
-  static Future<BackendUnderstandingResult> understandData(String fileId) async {
+  static Future<BackendUnderstandingResult> understandData(
+    String fileId,
+  ) async {
     final uri = Uri.parse('$baseUrl/api/upload/$fileId/understand/');
     http.Response response;
     try {
       response = await http.post(uri).timeout(const Duration(seconds: 60));
     } catch (e) {
-      throw Exception('تعذر استلام نتيجة تحليل الذكاء الاصطناعي من الباك إند: $e');
+      throw Exception(
+        'تعذر استلام نتيجة تحليل الذكاء الاصطناعي من الباك إند: $e',
+      );
     }
 
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -183,7 +261,8 @@ class BackendApiService {
       final dataMap = decoded['data'] as Map<String, dynamic>;
       return BackendUnderstandingResult.fromJson(dataMap);
     } else {
-      final errorMsg = decoded['message'] ?? 'فشل تحليل الذكاء الاصطناعي في الباك إند';
+      final errorMsg =
+          decoded['message'] ?? 'فشل تحليل الذكاء الاصطناعي في الباك إند';
       throw Exception(errorMsg);
     }
   }
@@ -199,7 +278,9 @@ class BackendApiService {
   static Future<bool> deleteFile(String fileId) async {
     try {
       final uri = Uri.parse('$baseUrl/api/upload/$fileId/');
-      final response = await http.delete(uri).timeout(const Duration(seconds: 10));
+      final response = await http
+          .delete(uri)
+          .timeout(const Duration(seconds: 10));
       return response.statusCode == 200;
     } catch (_) {
       return false;

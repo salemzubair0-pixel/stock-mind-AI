@@ -67,11 +67,16 @@ class FileImportWebView extends StatelessWidget {
                       children: [
                         // Subtitle Pill
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: AppTheme.accent.withValues(alpha: 0.3),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -111,7 +116,9 @@ class FileImportWebView extends StatelessWidget {
                           'ارفع ملف Excel أو CSV يحتوي على بياناتك، وسيقوم StockMind AI بمعالجة الملف واكتشاف الأنماط تلقائياً في الخطوة التالية.',
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppTheme.textSecondary.withValues(alpha: 0.9),
+                            color: AppTheme.textSecondary.withValues(
+                              alpha: 0.9,
+                            ),
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -132,9 +139,8 @@ class FileImportWebView extends StatelessWidget {
                   const SizedBox(height: 48),
 
                   // Demo State Switcher (Useful for instant toggling during review)
-                  _buildDemoBar(),
-
-                  const SizedBox(height: 32),
+                  // _buildDemoBar(),
+                  // const SizedBox(height: 32),
 
                   // Compliance Footer
                   const WebComplianceFooter(),
@@ -165,10 +171,13 @@ class FileImportWebView extends StatelessWidget {
             stepNumber: '2',
             title: 'رفع الحزمة',
             isCompleted: uploadState == ImportUploadState.success,
-            isActive: uploadState == ImportUploadState.fileSelected ||
+            isActive:
+                uploadState == ImportUploadState.fileSelected ||
                 uploadState == ImportUploadState.uploading,
           ),
-          _buildStepDivider(isCompleted: uploadState == ImportUploadState.success),
+          _buildStepDivider(
+            isCompleted: uploadState == ImportUploadState.success,
+          ),
           _buildStepNode(
             stepNumber: '3',
             title: 'المعالجة الذكية',
@@ -205,7 +214,9 @@ class FileImportWebView extends StatelessWidget {
                 : (isActive ? AppTheme.primaryDark : AppTheme.background),
             shape: BoxShape.circle,
             border: Border.all(
-              color: (isCompleted || isActive) ? AppTheme.primaryDark : AppTheme.border,
+              color: (isCompleted || isActive)
+                  ? AppTheme.primaryDark
+                  : AppTheme.border,
             ),
           ),
           child: Center(
@@ -226,8 +237,12 @@ class FileImportWebView extends StatelessWidget {
           title,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: (isCompleted || isActive) ? FontWeight.bold : FontWeight.w500,
-            color: (isCompleted || isActive) ? AppTheme.textPrimary : AppTheme.textSecondary,
+            fontWeight: (isCompleted || isActive)
+                ? FontWeight.bold
+                : FontWeight.w500,
+            color: (isCompleted || isActive)
+                ? AppTheme.textPrimary
+                : AppTheme.textSecondary,
           ),
         ),
       ],
@@ -302,13 +317,10 @@ class FileImportWebView extends StatelessWidget {
       case ImportUploadState.error:
         // Two-column error layout matching web screenshot 2
         return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // Left (in LTR) or Right in RTL: Sidebar
-            const SizedBox(
-              width: 310,
-              child: DiagnosticsSidebar(),
-            ),
+            const SizedBox(width: 310, child: DiagnosticsSidebar()),
             const SizedBox(width: 24),
             // Main Error Box
             Expanded(
@@ -336,15 +348,15 @@ class FileImportWebView extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 16),
-        // 2. Cognitive Model
-        Expanded(
-          child: _buildSuccessDetailCard(
-            title: 'نموذج الاستيعاب المعرفي',
-            value: 'FinBERTa-v4',
-            subtitle: 'مهيأ ومربوط مسبقاً لتصنيف قطاعات التداول تلقائياً',
-            icon: Icons.psychology_outlined,
-          ),
-        ),
+        // // 2. Cognitive Model
+        // Expanded(
+        //   child: _buildSuccessDetailCard(
+        //     title: 'نموذج الاستيعاب المعرفي',
+        //     value: 'FinBERTa-v4',
+        //     subtitle: 'مهيأ ومربوط مسبقاً لتصنيف قطاعات التداول تلقائياً',
+        //     icon: Icons.psychology_outlined,
+        //   ),
+        // ),
         const SizedBox(width: 16),
         // 3. Cloud Isolation
         Expanded(
@@ -380,7 +392,10 @@ class FileImportWebView extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.textSecondary,
+                ),
               ),
               Icon(icon, size: 18, color: AppTheme.primaryDark),
             ],
@@ -408,62 +423,68 @@ class FileImportWebView extends StatelessWidget {
     );
   }
 
-  Widget _buildDemoBar() {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 680),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.tune, size: 18, color: AppTheme.primaryDark),
-            const SizedBox(width: 8),
-            const Text(
-              'محاكي حالات الاستيراد (Demo):',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
-            ),
-            const SizedBox(width: 14),
-            _buildDemoButton('1. البداية', ImportUploadState.idle),
-            const SizedBox(width: 8),
-            _buildDemoButton('2. تحديد الملف', ImportUploadState.fileSelected),
-            const SizedBox(width: 8),
-            _buildDemoButton('3. الرفع', ImportUploadState.uploading),
-            const SizedBox(width: 8),
-            _buildDemoButton('4. النجاح', ImportUploadState.success),
-            const SizedBox(width: 8),
-            _buildDemoButton('5. الخطأ', ImportUploadState.error),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildDemoBar() {
+  //   return Container(
+  //     constraints: const BoxConstraints(maxWidth: 680),
+  //     padding: const EdgeInsets.all(14),
+  //     decoration: BoxDecoration(
+  //       color: AppTheme.surface,
+  //       borderRadius: BorderRadius.circular(16),
+  //       border: Border.all(color: AppTheme.border),
+  //     ),
+  //     child: SingleChildScrollView(
+  //       scrollDirection: Axis.horizontal,
+  //       child: Row(
+  //         mainAxisAlignment: MainAxisAlignment.center,
+  //         children: [
+  //           const Icon(Icons.tune, size: 18, color: AppTheme.primaryDark),
+  //           const SizedBox(width: 8),
+  //           const Text(
+  //             'محاكي حالات الاستيراد (Demo):',
+  //             style: TextStyle(
+  //               fontSize: 12,
+  //               fontWeight: FontWeight.bold,
+  //               color: AppTheme.textPrimary,
+  //             ),
+  //           ),
+  //           const SizedBox(width: 14),
+  //           _buildDemoButton('1. البداية', ImportUploadState.idle),
+  //           const SizedBox(width: 8),
+  //           _buildDemoButton('2. تحديد الملف', ImportUploadState.fileSelected),
+  //           const SizedBox(width: 8),
+  //           _buildDemoButton('3. الرفع', ImportUploadState.uploading),
+  //           const SizedBox(width: 8),
+  //           _buildDemoButton('4. النجاح', ImportUploadState.success),
+  //           const SizedBox(width: 8),
+  //           _buildDemoButton('5. الخطأ', ImportUploadState.error),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
-  Widget _buildDemoButton(String label, ImportUploadState target) {
-    final isSelected = uploadState == target;
-    return GestureDetector(
-      onTap: () => onSimulateStateChange(target),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryDark : AppTheme.background,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? AppTheme.primaryDark : AppTheme.border),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? Colors.white : AppTheme.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildDemoButton(String label, ImportUploadState target) {
+  //   final isSelected = uploadState == target;
+  //   return GestureDetector(
+  //     onTap: () => onSimulateStateChange(target),
+  //     child: Container(
+  //       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  //       decoration: BoxDecoration(
+  //         color: isSelected ? AppTheme.primaryDark : AppTheme.background,
+  //         borderRadius: BorderRadius.circular(8),
+  //         border: Border.all(
+  //           color: isSelected ? AppTheme.primaryDark : AppTheme.border,
+  //         ),
+  //       ),
+  //       child: Text(
+  //         label,
+  //         style: TextStyle(
+  //           fontSize: 11,
+  //           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+  //           color: isSelected ? Colors.white : AppTheme.textSecondary,
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 }

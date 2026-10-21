@@ -108,6 +108,32 @@ class ImportFileModel {
     );
   }
 
+  factory ImportFileModel.empty() {
+    return const ImportFileModel(
+      name: 'لم يتم اختيار ملف',
+      size: '—',
+      fileType: '—',
+      rowCount: 0,
+      columnCount: 0,
+      encoding: 'غير محدد',
+      encodingStatus: 'بانتظار الملف',
+      isEncodingValid: false,
+      fieldsMatchStatus: 'بانتظار الملف',
+      isFieldsMatchValid: false,
+      encryptionStandard: 'غير محدد',
+      matrixRecords: 0,
+      dataPurityPercentage: 0,
+      columns: [],
+      additionalColumnsCount: 0,
+      progress: 0,
+      speed: '—',
+      remainingTime: '—',
+      transferredSize: '—',
+      completedChunks: 0,
+      totalChunks: 0,
+    );
+  }
+
   ImportFileModel copyWith({
     String? name,
     String? size,
@@ -150,7 +176,8 @@ class ImportFileModel {
       matrixRecords: matrixRecords ?? this.matrixRecords,
       dataPurityPercentage: dataPurityPercentage ?? this.dataPurityPercentage,
       columns: columns ?? this.columns,
-      additionalColumnsCount: additionalColumnsCount ?? this.additionalColumnsCount,
+      additionalColumnsCount:
+          additionalColumnsCount ?? this.additionalColumnsCount,
       progress: progress ?? this.progress,
       speed: speed ?? this.speed,
       remainingTime: remainingTime ?? this.remainingTime,

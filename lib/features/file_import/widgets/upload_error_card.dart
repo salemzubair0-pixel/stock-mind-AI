@@ -78,7 +78,10 @@ class UploadErrorCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(8),
@@ -160,14 +163,14 @@ class UploadErrorCard extends StatelessWidget {
                               color: AppTheme.error,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'رمز: ${file.errorCode ?? 'ERR_UPLOAD_TIMEOUT'}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.error,
-                              ),
-                            ),
+                            // Text(
+                            //   'رمز: ${file.errorCode ?? 'ERR_UPLOAD_TIMEOUT'}',
+                            //   style: const TextStyle(
+                            //     fontSize: 11,
+                            //     fontWeight: FontWeight.bold,
+                            //     color: AppTheme.error,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ],
@@ -178,9 +181,12 @@ class UploadErrorCard extends StatelessWidget {
                       child: SizedBox(
                         height: 8,
                         child: LinearProgressIndicator(
-                          value: ((file.stoppedAtPercentage ?? 68.0) / 100.0).clamp(0.0, 1.0),
+                          value: ((file.stoppedAtPercentage ?? 68.0) / 100.0)
+                              .clamp(0.0, 1.0),
                           backgroundColor: const Color(0xFFE2E8F0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.error),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppTheme.error,
+                          ),
                         ),
                       ),
                     ),
@@ -195,21 +201,35 @@ class UploadErrorCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.sync_problem, size: 14, color: AppTheme.textSecondary),
+                      const Icon(
+                        Icons.sync_problem,
+                        size: 14,
+                        color: AppTheme.textSecondary,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${file.lostPackets ?? 3} حزم مفقودة',
-                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                   Row(
                     children: [
-                      const Icon(Icons.timer_outlined, size: 14, color: AppTheme.textSecondary),
+                      const Icon(
+                        Icons.timer_outlined,
+                        size: 14,
+                        color: AppTheme.textSecondary,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'انقضاء المهلة بعد ${file.timeoutSeconds ?? 45} ثانية',
-                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -233,7 +253,11 @@ class UploadErrorCard extends StatelessWidget {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.lightbulb_outline, size: 20, color: Color(0xFF1D4ED8)),
+                  Icon(
+                    Icons.lightbulb_outline,
+                    size: 20,
+                    color: Color(0xFF1D4ED8),
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'إرشادات سريعة للحل',
@@ -248,17 +272,19 @@ class UploadErrorCard extends StatelessWidget {
               const SizedBox(height: 12),
               _buildGuideItem(
                 icon: Icons.wifi,
-                text: 'تحقق من استقرار اتصال الإنترنت أو شبكة الواي فاي وقوة الإشارة.',
+                text:
+                    'تحقق من استقرار اتصال الإنترنت أو شبكة الواي فاي وقوة الإشارة.',
               ),
               const SizedBox(height: 8),
               _buildGuideItem(
                 icon: Icons.file_present_outlined,
-                text: 'تأكد من أن حجم الملف لا يتجاوز الحد الأقصى (50 ميجابايت).',
+                text:
+                    'تأكد من أن حجم الملف لا يتجاوز الحد الأقصى (50 ميجابايت).',
               ),
               const SizedBox(height: 8),
               _buildGuideItem(
                 icon: Icons.verified_outlined,
-                text: 'تأكد من أن امتداد الملف مدعوم (.XLSX, .CSV, .JSON).',
+                text: 'تأكد من أن امتداد الملف مدعوم (.XLSX, .CSV,).',
               ),
             ],
           ),
@@ -314,10 +340,7 @@ class UploadErrorCard extends StatelessWidget {
     );
   }
 
-  Widget _buildGuideItem({
-    required IconData icon,
-    required String text,
-  }) {
+  Widget _buildGuideItem({required IconData icon, required String text}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

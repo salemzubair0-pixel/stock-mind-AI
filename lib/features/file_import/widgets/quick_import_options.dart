@@ -3,12 +3,12 @@ import '../../../core/theme/app_theme.dart';
 
 class QuickImportOptionsMobile extends StatelessWidget {
   final VoidCallback onLocalPick;
-  final VoidCallback onCloudPick;
+  // final VoidCallback onCloudPick;
 
   const QuickImportOptionsMobile({
     super.key,
     required this.onLocalPick,
-    required this.onCloudPick,
+    // required this.onCloudPick,
   });
 
   @override
@@ -71,17 +71,17 @@ class QuickImportOptionsMobile extends StatelessWidget {
                 onTap: onLocalPick,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildSourceCard(
-                title: 'Cloud / Drive',
-                subtitle: 'التخزين السحابي',
-                icon: Icons.sync,
-                iconBg: const Color(0xFFECFDF5),
-                iconColor: AppTheme.accent,
-                onTap: onCloudPick,
-              ),
-            ),
+            // const SizedBox(width: 12),
+            // Expanded(
+            //   child: _buildSourceCard(
+            //     title: 'Cloud / Drive',
+            //     subtitle: 'التخزين السحابي',
+            //     icon: Icons.sync,
+            //     iconBg: const Color(0xFFECFDF5),
+            //     iconColor: AppTheme.accent,
+            //     onTap: onCloudPick,
+            //   ),
+            // ),
           ],
         ),
         const SizedBox(height: 16),
@@ -134,7 +134,7 @@ class QuickImportOptionsMobile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'بمجرد رفع الملف، سيتولى StockMind تنظيف التكرارات، تصنيف المؤشرات المالية، وحساب التنبؤات في أقل من 3 ثوانٍ.',
+                      'بمجرد رفع الملف، سيتولى StockMind تنظيف التكرارات، تصنيف المؤشرات المالية، وحساب التنبؤات.',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary.withValues(alpha: 0.9),
@@ -152,9 +152,54 @@ class QuickImportOptionsMobile extends StatelessWidget {
         // Security & Speed row
         Row(
           children: [
+            // Expanded(
+            //   child: Container(
+            //     padding: const EdgeInsets.symmetric(
+            //       horizontal: 14,
+            //       vertical: 12,
+            //     ),
+            //     decoration: BoxDecoration(
+            //       color: AppTheme.surface,
+            //       borderRadius: BorderRadius.circular(14),
+            //       border: Border.all(color: AppTheme.border),
+            //     ),
+            //     child: const Row(
+            //       children: [
+            //         Icon(Icons.lock_outline, size: 20, color: AppTheme.primary),
+            //         SizedBox(width: 10),
+            //         Expanded(
+            //           child: Column(
+            //             crossAxisAlignment: CrossAxisAlignment.start,
+            //             children: [
+            //               // Text(
+            //               //   'تشفير بنكي TLS 1.3',
+            //               //   style: TextStyle(
+            //               //     fontSize: 12,
+            //               //     fontWeight: FontWeight.bold,
+            //               //     color: AppTheme.textPrimary,
+            //               //   ),
+            //               // ),
+            //               Text(
+            //                 'بياناتك مشفرة بالكامل',
+            //                 style: TextStyle(
+            //                   fontSize: 10,
+            //                   color: AppTheme.textSecondary,
+            //                 ),
+            //               ),
+            //             ],
+            //           ),
+            //         ),
+            //       ],
+            //     ),
+            //   ),
+            // ),
+            // const SizedBox(width: 12),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.surface,
                   borderRadius: BorderRadius.circular(14),
@@ -162,54 +207,7 @@ class QuickImportOptionsMobile extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(
-                      Icons.lock_outline,
-                      size: 20,
-                      color: AppTheme.primary,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'تشفير بنكي TLS 1.3',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'بياناتك مشفرة بالكامل',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.bolt_outlined,
-                      size: 22,
-                      color: AppTheme.accent,
-                    ),
+                    Icon(Icons.bolt_outlined, size: 22, color: AppTheme.accent),
                     SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -224,7 +222,7 @@ class QuickImportOptionsMobile extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'نتائج بدون انتظار',
+                            'نتائج بدون انتظار طويلز',
                             style: TextStyle(
                               fontSize: 10,
                               color: AppTheme.textSecondary,
@@ -309,15 +307,15 @@ class WebFeatureHighlightCards extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: _buildWebFeatureCard(
-            title: 'أمان مصرفي وتشفير تام',
-            desc:
-                'حماية البيانات محلياً وخادمياً وفق أرفع معايير التشفير المصرفي AES-256 وضوابط الهيئة الوطنية NDMO.',
-            icon: Icons.shield_outlined,
-          ),
-        ),
-        const SizedBox(width: 20),
+        // Expanded(
+        //   child: _buildWebFeatureCard(
+        //     title: 'أمان مصرفي وتشفير تام',
+        //     desc:
+        //         'حماية البيانات محلياً وخادمياً وفق أرفع معايير التشفير المصرفي AES-256 وضوابط الهيئة الوطنية NDMO.',
+        //     icon: Icons.shield_outlined,
+        //   ),
+        // ),
+        // const SizedBox(width: 20),
         Expanded(
           child: _buildWebFeatureCard(
             title: 'استكشاف تلقائي للأعمدة',

@@ -5,10 +5,7 @@ import '../../../core/theme/app_theme.dart';
 class DiscoveredSchemaPreview extends StatelessWidget {
   final ImportFileModel file;
 
-  const DiscoveredSchemaPreview({
-    super.key,
-    required this.file,
-  });
+  const DiscoveredSchemaPreview({super.key, required this.file});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +29,11 @@ class DiscoveredSchemaPreview extends StatelessWidget {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.schema_outlined, size: 20, color: AppTheme.primaryDark),
+                      Icon(
+                        Icons.schema_outlined,
+                        size: 20,
+                        color: AppTheme.primaryDark,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         'المخطط المكتشف مبدئياً للأعمدة',
@@ -44,29 +45,39 @@ class DiscoveredSchemaPreview extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.shield_outlined, size: 14, color: AppTheme.primaryDark),
-                        SizedBox(width: 6),
-                        Text(
-                          'تشفير أثناء النقل TLS 1.3',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+
+                  // Container(
+                  //   padding: const EdgeInsets.symmetric(
+                  //     horizontal: 10,
+                  //     vertical: 4,
+                  //   ),
+                  //   decoration: BoxDecoration(
+                  //     color: const Color(0xFFF0FDF4),
+                  //     borderRadius: BorderRadius.circular(20),
+                  //     border: Border.all(
+                  //       color: AppTheme.accent.withValues(alpha: 0.3),
+                  //     ),
+                  //   ),
+                  //   child: const Row(
+                  //     mainAxisSize: MainAxisSize.min,
+                  //     children: [
+                  //       Icon(
+                  //         Icons.shield_outlined,
+                  //         size: 14,
+                  //         color: AppTheme.primaryDark,
+                  //       ),
+                  //       SizedBox(width: 6),
+                  //       // Text(
+                  //       //   'تشفير أثناء النقل TLS 1.3',
+                  //       //   style: TextStyle(
+                  //       //     fontSize: 11,
+                  //       //     fontWeight: FontWeight.bold,
+                  //       //     color: AppTheme.primaryDark,
+                  //       //   ),
+                  //       // ),
+                  //     ],
+                  //   ),
+                  // ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -76,13 +87,20 @@ class DiscoveredSchemaPreview extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  ...file.columns.map((col) => _buildColumnPill(col.name, col.icon)),
+                  ...file.columns.map(
+                    (col) => _buildColumnPill(col.name, col.icon),
+                  ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryBg.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                      border: Border.all(
+                        color: AppTheme.primary.withValues(alpha: 0.2),
+                      ),
                     ),
                     child: Text(
                       '+${file.additionalColumnsCount} أعمدة إضافية',
@@ -112,7 +130,11 @@ class DiscoveredSchemaPreview extends StatelessWidget {
                   ),
                   const Row(
                     children: [
-                      Icon(Icons.cloud_off_outlined, size: 14, color: AppTheme.textSecondary),
+                      Icon(
+                        Icons.cloud_off_outlined,
+                        size: 14,
+                        color: AppTheme.textSecondary,
+                      ),
                       SizedBox(width: 6),
                       Text(
                         'لم يتم إرسال أي بايت للخوادم الخارجية بعد (تخزين محلي مؤقت)',
@@ -152,7 +174,7 @@ class DiscoveredSchemaPreview extends StatelessWidget {
             Expanded(
               child: _buildMiniWebCard(
                 title: 'معالجة فائقة السرعة',
-                subtitle: 'أقل من 3 ثوانٍ للملف',
+                subtitle: 'أقل وقت ممكن',
                 icon: Icons.speed_outlined,
               ),
             ),
@@ -173,7 +195,14 @@ class DiscoveredSchemaPreview extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+          Text(
+            name,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
+          ),
           const SizedBox(width: 6),
           Text(icon, style: const TextStyle(fontSize: 12)),
         ],

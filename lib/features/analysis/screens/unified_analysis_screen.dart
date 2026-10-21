@@ -43,10 +43,7 @@ enum AnalysisScreenState {
 class UnifiedAnalysisScreen extends StatefulWidget {
   final bool isProcessingFrozen;
 
-  const UnifiedAnalysisScreen({
-    super.key,
-    this.isProcessingFrozen = false,
-  });
+  const UnifiedAnalysisScreen({super.key, this.isProcessingFrozen = false});
 
   @override
   State<UnifiedAnalysisScreen> createState() => _UnifiedAnalysisScreenState();
@@ -56,7 +53,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     with WidgetsBindingObserver {
   AnalysisScreenState _state = AnalysisScreenState.idle;
 
-  static const _intentChannel = MethodChannel('com.example.stockmind_ai/intent');
+  static const _intentChannel = MethodChannel(
+    'com.example.stockmind_ai/intent',
+  );
 
   // Staged File Metadata
   List<int>? _stagedBytes;
@@ -71,8 +70,16 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
   String _fieldsMatchStatus = 'متطابق';
   bool _isFieldsMatchValid = true;
   double _dataPurityPercentage = 99.8;
-  List<String> _detectedHeaders = const ['Transaction_Date', 'SKU', 'Total_Revenue', 'Units_Sold', 'Margin', 'Customer_Segment'];
-  String _sha256Hash = '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
+  List<String> _detectedHeaders = const [
+    'Transaction_Date',
+    'SKU',
+    'Total_Revenue',
+    'Units_Sold',
+    'Margin',
+    'Customer_Segment',
+  ];
+  String _sha256Hash =
+      '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
 
   // Real Upload Metrics
   double _currentSpeedKBps = 820.0;
@@ -197,7 +204,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
   }
 
   Future<void> _scanDeviceFiles({bool forceRefresh = false}) async {
-    final files = await DeviceFileScanner.scanDeviceFiles(forceRefresh: forceRefresh);
+    final files = await DeviceFileScanner.scanDeviceFiles(
+      forceRefresh: forceRefresh,
+    );
     if (!mounted) return;
     setState(() {
       _discoveredFiles = files;
@@ -247,7 +256,10 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
         fileName: cleanName,
       );
 
-      final calculatedChunks = ((sizeBytes / (16 * 1024)).ceil()).clamp(1, 100000);
+      final calculatedChunks = ((sizeBytes / (16 * 1024)).ceil()).clamp(
+        1,
+        100000,
+      );
 
       setState(() {
         _stagedBytes = bytes;
@@ -267,7 +279,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
         _totalChunks = calculatedChunks;
         _completedChunks = 0;
         _currentSpeedKBps = 850.0;
-        _remainingSeconds = (_currentFileSizeBytes / (850.0 * 1024.0)).round().clamp(1, 120);
+        _remainingSeconds = (_currentFileSizeBytes / (850.0 * 1024.0))
+            .round()
+            .clamp(1, 120);
         _state = AnalysisScreenState.staged; // Stage the file
       });
 
@@ -322,7 +336,11 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
   }) async {
     try {
       final bytes = await file.readBytes();
-      await _handleFileBytesAndName(bytes, file.cleanFileName, autoAnalyze: autoAnalyze);
+      await _handleFileBytesAndName(
+        bytes,
+        file.cleanFileName,
+        autoAnalyze: autoAnalyze,
+      );
     } catch (e) {
       setState(() {
         _errorMessage = 'تعذر قراءة الملف المكتشف من الذاكرة: ${e.toString()}';
@@ -347,8 +365,16 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       _fieldsMatchStatus = 'متطابق';
       _isFieldsMatchValid = true;
       _dataPurityPercentage = 99.8;
-      _detectedHeaders = const ['Transaction_Date', 'SKU', 'Total_Revenue', 'Units_Sold', 'Margin', 'Customer_Segment'];
-      _sha256Hash = '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
+      _detectedHeaders = const [
+        'Transaction_Date',
+        'SKU',
+        'Total_Revenue',
+        'Units_Sold',
+        'Margin',
+        'Customer_Segment',
+      ];
+      _sha256Hash =
+          '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
       _totalChunks = 528;
       _completedChunks = 412;
       _currentSpeedKBps = 820.0;
@@ -357,90 +383,116 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     });
   }
 
-  void _handleOpenCloudStoragePicker() {
-    CloudStoragePickerSheet.show(
-      context: context,
-      onPickFromSystemCloud: () {
-        _handlePickFile();
-      },
-      onSelectCloudSample: (fileName, fileSizeFormatted, sizeBytes, rows, columns) {
-        setState(() {
-          _stagedBytes = null; // Staged from Cloud
-          _currentFileName = fileName;
-          _currentFileSizeFormatted = fileSizeFormatted;
-          _currentFileSizeBytes = sizeBytes;
-          _currentFileExt = fileName.split('.').last;
-          _totalRows = rows;
-          _totalColumns = columns;
-          _encodingStatus = 'سليم (Cloud Sync)';
-          _isEncodingValid = true;
-          _fieldsMatchStatus = 'متطابق';
-          _isFieldsMatchValid = true;
-          _dataPurityPercentage = 99.8;
-          _detectedHeaders = const ['Transaction_Date', 'SKU', 'Total_Revenue', 'Units_Sold', 'Margin', 'Customer_Segment'];
-          _sha256Hash = '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
-          _totalChunks = ((sizeBytes / (16 * 1024)).ceil()).clamp(1, 100000);
-          _completedChunks = 0;
-          _currentSpeedKBps = 820.0;
-          _remainingSeconds = 3;
-          _state = AnalysisScreenState.staged; // Go to Screen 2!
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.cloud_done, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(child: Text('تم اختيار واستيراد "$fileName" من التخزين السحابي بنجاح.')),
-              ],
-            ),
-            backgroundColor: const Color(0xFF0F766E),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      },
-      onImportUrl: (url) {
-        setState(() {
-          _stagedBytes = null;
-          _currentFileName = 'google_sheets_live_sync.xlsx';
-          _currentFileSizeFormatted = '2.1 MB';
-          _currentFileSizeBytes = 2100000;
-          _currentFileExt = 'xlsx';
-          _totalRows = 13200;
-          _totalColumns = 16;
-          _encodingStatus = 'سليم (Google Sheets)';
-          _isEncodingValid = true;
-          _fieldsMatchStatus = 'متطابق';
-          _isFieldsMatchValid = true;
-          _dataPurityPercentage = 100.0;
-          _detectedHeaders = const ['Date', 'Product', 'Revenue', 'Units', 'Margin', 'Region'];
-          _sha256Hash = 'a47b1928cf64e2874d96d46ad3ea3d73319bfbc2890caadae2dff72519673cb8';
-          _totalChunks = 130;
-          _completedChunks = 0;
-          _currentSpeedKBps = 950.0;
-          _remainingSeconds = 2;
-          _state = AnalysisScreenState.staged;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: const [
-                Icon(Icons.cloud_done, color: Colors.white, size: 20),
-                SizedBox(width: 8),
-                Expanded(child: Text('تم الاتصال بالسحابة واستيراد الرابط بنجاح.')),
-              ],
-            ),
-            backgroundColor: const Color(0xFF0F766E),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      },
-    );
-  }
+  // void _handleOpenCloudStoragePicker() {
+  //   CloudStoragePickerSheet.show(
+  //     context: context,
+  //     onPickFromSystemCloud: () {
+  //       _handlePickFile();
+  //     },
+  //     onSelectCloudSample: (fileName, fileSizeFormatted, sizeBytes, rows, columns) {
+  //       setState(() {
+  //         _stagedBytes = null; // Staged from Cloud
+  //         _currentFileName = fileName;
+  //         _currentFileSizeFormatted = fileSizeFormatted;
+  //         _currentFileSizeBytes = sizeBytes;
+  //         _currentFileExt = fileName.split('.').last;
+  //         _totalRows = rows;
+  //         _totalColumns = columns;
+  //         _encodingStatus = 'سليم (Cloud Sync)';
+  //         _isEncodingValid = true;
+  //         _fieldsMatchStatus = 'متطابق';
+  //         _isFieldsMatchValid = true;
+  //         _dataPurityPercentage = 99.8;
+  //         _detectedHeaders = const [
+  //           'Transaction_Date',
+  //           'SKU',
+  //           'Total_Revenue',
+  //           'Units_Sold',
+  //           'Margin',
+  //           'Customer_Segment',
+  //         ];
+  //         _sha256Hash =
+  //             '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7';
+  //         _totalChunks = ((sizeBytes / (16 * 1024)).ceil()).clamp(1, 100000);
+  //         _completedChunks = 0;
+  //         _currentSpeedKBps = 820.0;
+  //         _remainingSeconds = 3;
+  //         _state = AnalysisScreenState.staged; // Go to Screen 2!
+  //       });
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Row(
+  //             children: [
+  //               const Icon(Icons.cloud_done, color: Colors.white, size: 20),
+  //               const SizedBox(width: 8),
+  //               Expanded(
+  //                 child: Text(
+  //                   'تم اختيار واستيراد "$fileName" من التخزين السحابي بنجاح.',
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           backgroundColor: const Color(0xFF0F766E),
+  //           behavior: SnackBarBehavior.floating,
+  //           shape: RoundedRectangleBorder(
+  //             borderRadius: BorderRadius.circular(10),
+  //           ),
+  //           duration: const Duration(seconds: 3),
+  //         ),
+  //       );
+  //     },
+  //     onImportUrl: (url) {
+  //       setState(() {
+  //         _stagedBytes = null;
+  //         _currentFileName = 'google_sheets_live_sync.xlsx';
+  //         _currentFileSizeFormatted = '2.1 MB';
+  //         _currentFileSizeBytes = 2100000;
+  //         _currentFileExt = 'xlsx';
+  //         _totalRows = 13200;
+  //         _totalColumns = 16;
+  //         _encodingStatus = 'سليم (Google Sheets)';
+  //         _isEncodingValid = true;
+  //         _fieldsMatchStatus = 'متطابق';
+  //         _isFieldsMatchValid = true;
+  //         _dataPurityPercentage = 100.0;
+  //         _detectedHeaders = const [
+  //           'Date',
+  //           'Product',
+  //           'Revenue',
+  //           'Units',
+  //           'Margin',
+  //           'Region',
+  //         ];
+  //         _sha256Hash =
+  //             'a47b1928cf64e2874d96d46ad3ea3d73319bfbc2890caadae2dff72519673cb8';
+  //         _totalChunks = 130;
+  //         _completedChunks = 0;
+  //         _currentSpeedKBps = 950.0;
+  //         _remainingSeconds = 2;
+  //         _state = AnalysisScreenState.staged;
+  //       });
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Row(
+  //             children: const [
+  //               Icon(Icons.cloud_done, color: Colors.white, size: 20),
+  //               SizedBox(width: 8),
+  //               Expanded(
+  //                 child: Text('تم الاتصال بالسحابة واستيراد الرابط بنجاح.'),
+  //               ),
+  //             ],
+  //           ),
+  //           backgroundColor: const Color(0xFF0F766E),
+  //           behavior: SnackBarBehavior.floating,
+  //           shape: RoundedRectangleBorder(
+  //             borderRadius: BorderRadius.circular(10),
+  //           ),
+  //           duration: const Duration(seconds: 3),
+  //         ),
+  //       );
+  //     },
+  //   );
+  // }
 
   // ==========================================
   // Live Upload Action (Transition Screen 2 -> Screen 3 -> Screen 4/5)
@@ -450,11 +502,16 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     _progressTimer?.cancel();
     final stopwatch = Stopwatch()..start();
 
-    final totalChunks = ((_currentFileSizeBytes / (16 * 1024)).ceil()).clamp(1, 100000);
+    final totalChunks = ((_currentFileSizeBytes / (16 * 1024)).ceil()).clamp(
+      1,
+      100000,
+    );
     _totalChunks = totalChunks;
     _completedChunks = 0;
     _currentSpeedKBps = 820.0;
-    _remainingSeconds = (_currentFileSizeBytes / (820.0 * 1024.0)).round().clamp(1, 120);
+    _remainingSeconds = (_currentFileSizeBytes / (820.0 * 1024.0))
+        .round()
+        .clamp(1, 120);
 
     setState(() {
       _uploadProgress = 0.08;
@@ -467,14 +524,19 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       bool uploadFinished = false;
       int ticks = 0;
 
-      _progressTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+      _progressTimer = Timer.periodic(const Duration(milliseconds: 300), (
+        timer,
+      ) {
         ticks++;
         if (!mounted || uploadFinished) {
           timer.cancel();
           return;
         }
 
-        final elapsedSec = (stopwatch.elapsedMilliseconds / 1000.0).clamp(0.1, 1000.0);
+        final elapsedSec = (stopwatch.elapsedMilliseconds / 1000.0).clamp(
+          0.1,
+          1000.0,
+        );
 
         setState(() {
           if (ticks <= 2) {
@@ -492,92 +554,124 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
             _activeCheckIndex = 2;
           }
 
-          final transferredBytes = (_currentFileSizeBytes * _uploadProgress).round();
-          _currentSpeedKBps = ((transferredBytes / elapsedSec) / 1024.0).clamp(100.0, 9999.0);
+          final transferredBytes = (_currentFileSizeBytes * _uploadProgress)
+              .round();
+          _currentSpeedKBps = ((transferredBytes / elapsedSec) / 1024.0).clamp(
+            100.0,
+            9999.0,
+          );
           final remainingBytes = _currentFileSizeBytes - transferredBytes;
-          _remainingSeconds = (_currentSpeedKBps > 0 ? (remainingBytes / (_currentSpeedKBps * 1024.0)).round() : 1).clamp(1, 120);
-          _completedChunks = (_totalChunks * _uploadProgress).floor().clamp(1, _totalChunks);
+          _remainingSeconds =
+              (_currentSpeedKBps > 0
+                      ? (remainingBytes / (_currentSpeedKBps * 1024.0)).round()
+                      : 1)
+                  .clamp(1, 120);
+          _completedChunks = (_totalChunks * _uploadProgress).floor().clamp(
+            1,
+            _totalChunks,
+          );
         });
       });
 
       BackendApiService.uploadFile(
-        bytes: _stagedBytes!,
-        fileName: _currentFileName,
-      ).then((uploadResp) {
-        uploadFinished = true;
-        _progressTimer?.cancel();
-        _backendFileId = uploadResp.fileId;
+            bytes: _stagedBytes!,
+            fileName: _currentFileName,
+          )
+          .then((uploadResp) {
+            uploadFinished = true;
+            _progressTimer?.cancel();
+            _backendFileId = uploadResp.fileId;
 
-        if (!mounted) return;
-        setState(() {
-          _uploadProgress = 1.0;
-          _completedChunks = _totalChunks;
-          _remainingSeconds = 0;
-          _state = AnalysisScreenState.uploadSuccess; // Go to Screen 4!
-        });
-      }).catchError((e) {
-        uploadFinished = true;
-        _progressTimer?.cancel();
-        if (!mounted) return;
+            if (!mounted) return;
+            setState(() {
+              _uploadProgress = 1.0;
+              _completedChunks = _totalChunks;
+              _remainingSeconds = 0;
+              _state = AnalysisScreenState.uploadSuccess; // Go to Screen 4!
+            });
+          })
+          .catchError((e) {
+            uploadFinished = true;
+            _progressTimer?.cancel();
+            if (!mounted) return;
 
-        final eStr = e.toString().toLowerCase();
+            final eStr = e.toString().toLowerCase();
 
-        // On Web: Browser CORS policy blocks cross-origin uploads if Render backend lacks CORS headers.
-        // Rather than failing, gracefully switch to the high-speed in-browser processing engine!
-        if (kIsWeb && (eStr.contains('xmlhttprequest') || eStr.contains('clientexception') || eStr.contains('cors'))) {
-          setState(() {
-            _uploadProgress = 1.0;
-            _completedChunks = _totalChunks;
-            _remainingSeconds = 0;
-            _backendFileId = null;
-            _state = AnalysisScreenState.uploadSuccess; // Advance to Screen 4 (Success)!
+            // On Web: Browser CORS policy blocks cross-origin uploads if Render backend lacks CORS headers.
+            // Rather than failing, gracefully switch to the high-speed in-browser processing engine!
+            if (kIsWeb &&
+                (eStr.contains('xmlhttprequest') ||
+                    eStr.contains('clientexception') ||
+                    eStr.contains('cors'))) {
+              setState(() {
+                _uploadProgress = 1.0;
+                _completedChunks = _totalChunks;
+                _remainingSeconds = 0;
+                _backendFileId = null;
+                _state = AnalysisScreenState
+                    .uploadSuccess; // Advance to Screen 4 (Success)!
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'تم تجهيز الملف بنجاح عبر محرك التحليل الذكي المدمج في المتصفح.',
+                  ),
+                  backgroundColor: Color(0xFF0F766E),
+                  duration: Duration(seconds: 4),
+                ),
+              );
+              return;
+            }
+
+            final elapsed = stopwatch.elapsed.inSeconds;
+            final stopPct = (_uploadProgress * 100).toInt().clamp(1, 99);
+            final unsentChunks = (_totalChunks * (1.0 - (stopPct / 100.0)))
+                .round()
+                .clamp(1, _totalChunks);
+
+            String errCode = 'ERR_UPLOAD_TIMEOUT';
+            if (eStr.contains('socket') ||
+                eStr.contains('connection') ||
+                eStr.contains('handshake') ||
+                eStr.contains('network')) {
+              errCode = 'ERR_CONNECTION_LOST';
+            } else if (eStr.contains('timeout')) {
+              errCode = 'ERR_UPLOAD_TIMEOUT';
+            } else if (eStr.contains('413')) {
+              errCode = 'ERR_PAYLOAD_TOO_LARGE';
+            } else if (eStr.contains('500') ||
+                eStr.contains('502') ||
+                eStr.contains('503') ||
+                eStr.contains('504')) {
+              errCode = 'ERR_SERVER_UNAVAILABLE';
+            }
+
+            setState(() {
+              _stoppedPercentage = stopPct;
+              _errorCode = errCode;
+              _timeoutSeconds = elapsed > 0 ? elapsed : 45;
+              _lostPackets = unsentChunks;
+              _errorMessage =
+                  'تعذر إتمام الرفع إلى الخادم السحابي ($errCode). نظراً لأن خوادم Render السحابية المجانية قد تستغرق وقتاً للاستيقاظ أو تتأثر بحجب المتصفح (CORS)، يمكنك إعادة المحاولة الآن أو المتابعة فوراً عبر المحرك المحلي المدمج.';
+              _state = AnalysisScreenState.uploadError; // Go to Screen 5!
+            });
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('تم تجهيز الملف بنجاح عبر محرك التحليل الذكي المدمج في المتصفح.'),
-              backgroundColor: Color(0xFF0F766E),
-              duration: Duration(seconds: 4),
-            ),
-          );
-          return;
-        }
-
-        final elapsed = stopwatch.elapsed.inSeconds;
-        final stopPct = (_uploadProgress * 100).toInt().clamp(1, 99);
-        final unsentChunks = (_totalChunks * (1.0 - (stopPct / 100.0))).round().clamp(1, _totalChunks);
-
-        String errCode = 'ERR_UPLOAD_TIMEOUT';
-        if (eStr.contains('socket') || eStr.contains('connection') || eStr.contains('handshake') || eStr.contains('network')) {
-          errCode = 'ERR_CONNECTION_LOST';
-        } else if (eStr.contains('timeout')) {
-          errCode = 'ERR_UPLOAD_TIMEOUT';
-        } else if (eStr.contains('413')) {
-          errCode = 'ERR_PAYLOAD_TOO_LARGE';
-        } else if (eStr.contains('500') || eStr.contains('502') || eStr.contains('503') || eStr.contains('504')) {
-          errCode = 'ERR_SERVER_UNAVAILABLE';
-        }
-
-        setState(() {
-          _stoppedPercentage = stopPct;
-          _errorCode = errCode;
-          _timeoutSeconds = elapsed > 0 ? elapsed : 45;
-          _lostPackets = unsentChunks;
-          _errorMessage =
-              'تعذر إتمام الرفع إلى الخادم السحابي ($errCode). نظراً لأن خوادم Render السحابية المجانية قد تستغرق وقتاً للاستيقاظ أو تتأثر بحجب المتصفح (CORS)، يمكنك إعادة المحاولة الآن أو المتابعة فوراً عبر المحرك المحلي المدمج.';
-          _state = AnalysisScreenState.uploadError; // Go to Screen 5!
-        });
-      });
     } else {
       // Sample data flow (10 ticks simulation)
       int ticks = 0;
-      _progressTimer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
+      _progressTimer = Timer.periodic(const Duration(milliseconds: 250), (
+        timer,
+      ) {
         ticks++;
         if (!mounted) {
           timer.cancel();
           return;
         }
 
-        final elapsedSec = (stopwatch.elapsedMilliseconds / 1000.0).clamp(0.1, 1000.0);
+        final elapsedSec = (stopwatch.elapsedMilliseconds / 1000.0).clamp(
+          0.1,
+          1000.0,
+        );
 
         setState(() {
           if (ticks <= 2) {
@@ -596,11 +690,22 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
             _uploadProgress = 1.0;
           }
 
-          final transferredBytes = (_currentFileSizeBytes * _uploadProgress).round();
-          _currentSpeedKBps = ((transferredBytes / elapsedSec) / 1024.0).clamp(100.0, 9999.0);
+          final transferredBytes = (_currentFileSizeBytes * _uploadProgress)
+              .round();
+          _currentSpeedKBps = ((transferredBytes / elapsedSec) / 1024.0).clamp(
+            100.0,
+            9999.0,
+          );
           final remainingBytes = _currentFileSizeBytes - transferredBytes;
-          _remainingSeconds = (_currentSpeedKBps > 0 ? (remainingBytes / (_currentSpeedKBps * 1024.0)).round() : 0).clamp(0, 120);
-          _completedChunks = (_totalChunks * _uploadProgress).floor().clamp(1, _totalChunks);
+          _remainingSeconds =
+              (_currentSpeedKBps > 0
+                      ? (remainingBytes / (_currentSpeedKBps * 1024.0)).round()
+                      : 0)
+                  .clamp(0, 120);
+          _completedChunks = (_totalChunks * _uploadProgress).floor().clamp(
+            1,
+            _totalChunks,
+          );
         });
 
         if (ticks >= 10) {
@@ -631,7 +736,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     });
 
     // Animate progress smoothly while awaiting the server response
-    _processingTimer = Timer.periodic(const Duration(milliseconds: 180), (timer) {
+    _processingTimer = Timer.periodic(const Duration(milliseconds: 180), (
+      timer,
+    ) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -661,12 +768,16 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
           isBackendConnected = true;
           backendMessage = 'تم التحقق من السجلات عبر Django API بنجاح.';
           try {
-            final understandResp = await BackendApiService.understandData(_backendFileId!);
+            final understandResp = await BackendApiService.understandData(
+              _backendFileId!,
+            );
             if (understandResp.extractedInsights.isNotEmpty) {
               extraAiInsights.addAll(understandResp.extractedInsights);
             }
           } catch (_) {
-            extraAiInsights.add('تم تحليل أبعاد ومؤشرات الملف عبر محرك الذكاء الاصطناعي.');
+            extraAiInsights.add(
+              'تم تحليل أبعاد ومؤشرات الملف عبر محرك الذكاء الاصطناعي.',
+            );
           }
         }
 
@@ -776,7 +887,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
 
   ImportFileModel _buildCurrentImportFileModel() {
     final bytesTransferred = (_currentFileSizeBytes * _uploadProgress).round();
-    final transferredMbStr = (bytesTransferred / (1024 * 1024)).toStringAsFixed(2);
+    final transferredMbStr = (bytesTransferred / (1024 * 1024)).toStringAsFixed(
+      2,
+    );
     final extUpper = _currentFileName.split('.').last.toUpperCase();
     final isCsv = extUpper == 'CSV';
 
@@ -784,16 +897,27 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       String icon = '#';
       String type = 'String';
       final hLower = header.toLowerCase();
-      if (hLower.contains('date') || hLower.contains('time') || hLower.contains('تاريخ')) {
+      if (hLower.contains('date') ||
+          hLower.contains('time') ||
+          hLower.contains('تاريخ')) {
         icon = '📅';
         type = 'Date';
-      } else if (hLower.contains('revenue') || hLower.contains('price') || hLower.contains('margin') || hLower.contains('سعر') || hLower.contains('ربح')) {
+      } else if (hLower.contains('revenue') ||
+          hLower.contains('price') ||
+          hLower.contains('margin') ||
+          hLower.contains('سعر') ||
+          hLower.contains('ربح')) {
         icon = '💵';
         type = 'Currency';
-      } else if (hLower.contains('pct') || hLower.contains('percent') || hLower.contains('نسبة')) {
+      } else if (hLower.contains('pct') ||
+          hLower.contains('percent') ||
+          hLower.contains('نسبة')) {
         icon = '%';
         type = 'Percentage';
-      } else if (hLower.contains('qty') || hLower.contains('count') || hLower.contains('sold') || hLower.contains('كمية')) {
+      } else if (hLower.contains('qty') ||
+          hLower.contains('count') ||
+          hLower.contains('sold') ||
+          hLower.contains('كمية')) {
         icon = '#';
         type = 'Integer';
       }
@@ -812,7 +936,9 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       fieldsMatchStatus: _fieldsMatchStatus,
       isFieldsMatchValid: _isFieldsMatchValid,
       encryptionStandard: 'SHA-256',
-      matrixRecords: (_totalRows > 0 ? _totalRows : 14820) * (_totalColumns > 0 ? _totalColumns : 18),
+      matrixRecords:
+          (_totalRows > 0 ? _totalRows : 14820) *
+          (_totalColumns > 0 ? _totalColumns : 18),
       dataPurityPercentage: _dataPurityPercentage,
       columns: cols.isNotEmpty ? cols : ImportFileModel.defaultMock().columns,
       additionalColumnsCount: cols.length > 5 ? cols.length - 5 : 13,
@@ -834,7 +960,10 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('مساعدة StockMind AI', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'مساعدة StockMind AI',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         content: const Text(
           'يدعم النظام رفع جداول البيانات بصيغ Excel (.xlsx, .xls) و CSV (.csv). يتم فحص الحقول وتشفيرها ونقلها بأمان إلى السحابة للتحليل الذكي.\n\nالمحرك يدعم التشفير المصرفي AES-256 وحوكمة البيانات.',
           style: TextStyle(fontSize: 13, height: 1.6),
@@ -994,40 +1123,61 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
                 ),
               ),
               const SizedBox(width: 12),
-              _buildStatePill('1. الإفلات والاستيراد', AnalysisScreenState.idle),
+              _buildStatePill(
+                '1. الإفلات والاستيراد',
+                AnalysisScreenState.idle,
+              ),
               const SizedBox(width: 6),
               _buildStatePill('2. تجهيز الملف', AnalysisScreenState.staged),
               const SizedBox(width: 6),
-              _buildStatePill('3. جاري الرفع', AnalysisScreenState.uploading, onSelect: () {
-                setState(() {
-                  _uploadProgress = 0.81;
-                  _completedChunks = (_totalChunks * 0.81).round();
-                  _currentSpeedKBps = 824.0;
-                  _remainingSeconds = 2;
-                  _state = AnalysisScreenState.uploading;
-                });
-              }),
+              _buildStatePill(
+                '3. جاري الرفع',
+                AnalysisScreenState.uploading,
+                onSelect: () {
+                  setState(() {
+                    _uploadProgress = 0.81;
+                    _completedChunks = (_totalChunks * 0.81).round();
+                    _currentSpeedKBps = 824.0;
+                    _remainingSeconds = 2;
+                    _state = AnalysisScreenState.uploading;
+                  });
+                },
+              ),
               const SizedBox(width: 6),
-              _buildStatePill('4. نجاح الرفع', AnalysisScreenState.uploadSuccess),
+              _buildStatePill(
+                '4. نجاح الرفع',
+                AnalysisScreenState.uploadSuccess,
+              ),
               const SizedBox(width: 6),
-              _buildStatePill('4.5 جاري المعالجة', AnalysisScreenState.processing, onSelect: () {
-                _processingTimer?.cancel();
-                setState(() {
-                  _state = AnalysisScreenState.processing;
-                  _processingProgress = 0.65;
-                  _processingActiveStep = 2;
-                });
-              }),
+              _buildStatePill(
+                '4.5 جاري المعالجة',
+                AnalysisScreenState.processing,
+                onSelect: () {
+                  _processingTimer?.cancel();
+                  setState(() {
+                    _state = AnalysisScreenState.processing;
+                    _processingProgress = 0.65;
+                    _processingActiveStep = 2;
+                  });
+                },
+              ),
               const SizedBox(width: 6),
-              _buildStatePill('5. تعذر الرفع (خطأ)', AnalysisScreenState.uploadError),
+              _buildStatePill(
+                '5. تعذر الرفع (خطأ)',
+                AnalysisScreenState.uploadError,
+              ),
               const SizedBox(width: 6),
-              _buildStatePill('6. الداش بورد (18 نموذج)', AnalysisScreenState.dashboard, onSelect: () {
-                _processingTimer?.cancel();
-                setState(() {
-                  _state = AnalysisScreenState.dashboard;
-                  _analysisResult ??= FileAnalysisService.getSampleDemoData();
-                });
-              }),
+              _buildStatePill(
+                '6. الداش بورد (18 نموذج)',
+                AnalysisScreenState.dashboard,
+                onSelect: () {
+                  _processingTimer?.cancel();
+                  setState(() {
+                    _state = AnalysisScreenState.dashboard;
+                    _analysisResult ??= FileAnalysisService.getSampleDemoData();
+                  });
+                },
+              ),
             ],
           ),
         ),
@@ -1035,7 +1185,11 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     );
   }
 
-  Widget _buildStatePill(String title, AnalysisScreenState targetState, {VoidCallback? onSelect}) {
+  Widget _buildStatePill(
+    String title,
+    AnalysisScreenState targetState, {
+    VoidCallback? onSelect,
+  }) {
     final isCurrent = _state == targetState;
     return InkWell(
       onTap: () {
@@ -1180,15 +1334,13 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
             const SizedBox(height: 22),
 
             // Mobile FileDropzoneCard (Image 1)
-            FileDropzoneCard(
-              onPickFile: _handlePickFile,
-            ),
+            FileDropzoneCard(onPickFile: _handlePickFile),
             const SizedBox(height: 20),
 
             // Quick Import Options for Mobile (Image 1)
             QuickImportOptionsMobile(
               onLocalPick: _handlePickFile,
-              onCloudPick: _handleOpenCloudStoragePicker,
+              // onCloudPick: _handleOpenCloudStoragePicker,
             ),
           ],
         );
