@@ -1,23 +1,76 @@
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
-class FileDropzoneCard extends StatelessWidget {
+class FileDropzoneCard extends StatefulWidget {
   final VoidCallback onPickFile;
+  final Future<void> Function(List<int> bytes, String fileName)? onFileDropped;
 
   const FileDropzoneCard({
     super.key,
     required this.onPickFile,
+    this.onFileDropped,
   });
 
   @override
+  State<FileDropzoneCard> createState() => _FileDropzoneCardState();
+}
+
+class _FileDropzoneCardState extends State<FileDropzoneCard> {
+  bool _isDragging = false;
+
+  bool get _supportsExternalDrop =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.linux;
+
+  @override
   Widget build(BuildContext context) {
+    final card = _buildCard();
+    if (!_supportsExternalDrop || widget.onFileDropped == null) return card;
+
+    return DropTarget(
+      onDragEntered: (_) {
+        if (mounted) setState(() => _isDragging = true);
+      },
+      onDragExited: (_) {
+        if (mounted) setState(() => _isDragging = false);
+      },
+      onDragDone: (details) async {
+        if (mounted) setState(() => _isDragging = false);
+        if (details.files.isEmpty) return;
+
+        try {
+          final droppedFile = details.files.first;
+          final bytes = await droppedFile.readAsBytes();
+          if (!mounted) return;
+          if (bytes.isEmpty) {
+            _showMessage('الملف المسحوب فارغ أو تعذرت قراءته.');
+            return;
+          }
+          await widget.onFileDropped!(bytes, droppedFile.name);
+        } catch (error) {
+          if (mounted) _showMessage('تعذرت قراءة الملف المسحوب: $error');
+        }
+      },
+      child: card,
+    );
+  }
+
+  Widget _buildCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: _isDragging ? const Color(0xFFECFDF5) : AppTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.border, width: 1.2),
+        border: Border.all(
+          color: _isDragging ? AppTheme.accent : AppTheme.border,
+          width: _isDragging ? 2 : 1.2,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -29,7 +82,6 @@ class FileDropzoneCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Cloud upload icon with soft circle and green plus badge
           Stack(
             alignment: Alignment.bottomRight,
             children: [
@@ -52,42 +104,35 @@ class FileDropzoneCard extends StatelessWidget {
                   color: AppTheme.accent,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.add,
-                  size: 14,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.add, size: 14, color: Colors.white),
               ),
             ],
           ),
           const SizedBox(height: 20),
-
-          // Titles
-          const Text(
-            'اسحب الملف وأفلته هنا',
-            style: TextStyle(
+          Text(
+            _isDragging ? 'أفلت الملف الآن' : 'اسحب الملف وأفلته هنا',
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'أو اختر ملفاً من جهازك مباشرة',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppTheme.textSecondary,
-            ),
+          Text(
+            _supportsExternalDrop
+                ? 'أو اختر ملفاً من جهازك مباشرة'
+                : 'اختر الملف من جهازك أو من مدير الملفات',
+            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton.icon(
-                onPressed: onPickFile,
+                onPressed: widget.onPickFile,
                 icon: const Icon(Icons.add_circle_outline, size: 20),
                 label: const Text(
                   'اختيار الملف',
@@ -104,8 +149,6 @@ class FileDropzoneCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-
-          // Supported extensions & AI note card
           Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 460),
@@ -151,7 +194,7 @@ class FileDropzoneCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'لا يشترط قالب محدد للملف — الذكاء الاصطناعي يتعرف على الأعمدة',
+                        'لا يشترط قالب محدد للملف — يتم فحص الأعمدة قبل الرفع',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.textSecondary.withValues(alpha: 0.9),
@@ -167,5 +210,12 @@ class FileDropzoneCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }

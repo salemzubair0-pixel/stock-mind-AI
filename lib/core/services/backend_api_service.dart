@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/backend_analysis_result.dart';
@@ -157,6 +158,16 @@ class BackendApiService {
     } on TimeoutException {
       throw Exception('انتهت مهلة رفع الملف. حاول مجددًا.');
     } catch (e) {
+      final lowerMessage = e.toString().toLowerCase();
+      if (kIsWeb &&
+          (lowerMessage.contains('xmlhttprequest') ||
+              lowerMessage.contains('clientexception') ||
+              lowerMessage.contains('cors') ||
+              lowerMessage.contains('failed to fetch'))) {
+        throw Exception(
+          'رفض المتصفح الاتصال بخادم الرفع. يلزم السماح بعنوان الويب الحالي في إعدادات CORS بخادم Django؛ لا يمكن تجاوز هذا القيد من تطبيق Flutter.',
+        );
+      }
       throw Exception('تعذر رفع الملف إلى الخادم: $e');
     } finally {
       if (ownsClient) {

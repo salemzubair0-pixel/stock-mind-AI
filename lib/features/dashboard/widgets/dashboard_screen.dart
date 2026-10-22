@@ -1574,8 +1574,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String _compactNumber(double value) {
     final magnitude = value.abs();
-    if (magnitude >= 1000000000)
+    if (magnitude >= 1000000000) {
       return '${(value / 1000000000).toStringAsFixed(1)}B';
+    }
     if (magnitude >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
     if (magnitude >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
     return value.toStringAsFixed(value % 1 == 0 ? 0 : 1);

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/import_file_model.dart';
 import '../../../core/models/upload_state.dart';
+import '../../../core/services/device_file_scanner.dart';
 import '../../../core/theme/app_theme.dart';
+import '../widgets/android_detected_files_panel.dart';
+import '../widgets/backend_connection_status.dart';
 import '../widgets/file_dropzone_card.dart';
 import '../widgets/file_preview_card.dart';
 import '../widgets/mobile_app_bar.dart';
@@ -19,6 +22,17 @@ class FileImportMobileView extends StatelessWidget {
   final VoidCallback onProceedToProcessing;
   final VoidCallback onResetToIdle;
   final ValueChanged<ImportUploadState> onSimulateStateChange;
+  final Future<void> Function(List<int> bytes, String fileName) onFileDropped;
+  final bool backendOnline;
+  final bool backendChecked;
+  final bool checkingBackend;
+  final String backendStatusText;
+  final VoidCallback onRefreshBackendStatus;
+  final bool showDeviceFiles;
+  final List<DiscoveredFileItem> discoveredFiles;
+  final bool scanningDeviceFiles;
+  final VoidCallback onRefreshDeviceFiles;
+  final ValueChanged<DiscoveredFileItem> onSelectDiscoveredFile;
 
   const FileImportMobileView({
     super.key,
@@ -30,6 +44,17 @@ class FileImportMobileView extends StatelessWidget {
     required this.onProceedToProcessing,
     required this.onResetToIdle,
     required this.onSimulateStateChange,
+    required this.onFileDropped,
+    required this.backendOnline,
+    required this.backendChecked,
+    required this.checkingBackend,
+    required this.backendStatusText,
+    required this.onRefreshBackendStatus,
+    required this.showDeviceFiles,
+    required this.discoveredFiles,
+    required this.scanningDeviceFiles,
+    required this.onRefreshDeviceFiles,
+    required this.onSelectDiscoveredFile,
   });
 
   @override
@@ -46,6 +71,14 @@ class FileImportMobileView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              BackendConnectionStatus(
+                isOnline: backendOnline,
+                isChecked: backendChecked,
+                isChecking: checkingBackend,
+                message: backendStatusText,
+                onRefresh: onRefreshBackendStatus,
+              ),
+              const SizedBox(height: 18),
               // Top Title & Subtitle (shown in Idle and File Selected states)
               if (uploadState == ImportUploadState.idle ||
                   uploadState == ImportUploadState.fileSelected) ...[
@@ -81,8 +114,16 @@ class FileImportMobileView extends StatelessWidget {
               if (uploadState == ImportUploadState.idle) ...[
                 QuickImportOptionsMobile(
                   onLocalPick: onPickFile,
-                  // onCloudPick: onPickFile,
                 ),
+                if (showDeviceFiles) ...[
+                  const SizedBox(height: 16),
+                  AndroidDetectedFilesPanel(
+                    files: discoveredFiles,
+                    isScanning: scanningDeviceFiles,
+                    onRefresh: onRefreshDeviceFiles,
+                    onSelectFile: onSelectDiscoveredFile,
+                  ),
+                ],
               ],
 
               // const SizedBox(height: 32),
@@ -100,7 +141,10 @@ class FileImportMobileView extends StatelessWidget {
   Widget _buildStateContent() {
     switch (uploadState) {
       case ImportUploadState.idle:
-        return FileDropzoneCard(onPickFile: onPickFile);
+        return FileDropzoneCard(
+          onPickFile: onPickFile,
+          onFileDropped: onFileDropped,
+        );
 
       case ImportUploadState.fileSelected:
         return FilePreviewCard(

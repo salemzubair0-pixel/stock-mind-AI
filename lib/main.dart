@@ -9,7 +9,9 @@ void main() {
 }
 
 class StockMindApp extends StatelessWidget {
-  const StockMindApp({super.key});
+  final bool checkBackendOnStart;
+
+  const StockMindApp({super.key, this.checkBackendOnStart = true});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class StockMindApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const FileImportScreen(),
+      home: FileImportScreen(checkBackendOnStart: checkBackendOnStart),
     );
   }
 }

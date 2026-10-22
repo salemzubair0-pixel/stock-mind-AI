@@ -46,12 +46,14 @@ class UploadErrorCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'انقطع الاتصال أثناء نقل حزم البيانات، أو أن مهلة الاتصال انتهت. لم يتم حفظ أي بيانات، يرجى المحاولة مرة أخرى.',
-          style: TextStyle(
+        Text(
+          (file.errorCode?.trim().isNotEmpty ?? false)
+              ? file.errorCode!.trim()
+              : 'تعذر رفع الملف. تحقق من اتصال الإنترنت وحالة الخادم ثم حاول مجددًا.',
+          style: const TextStyle(
             fontSize: 13,
             color: AppTheme.textSecondary,
-            height: 1.4,
+            height: 1.5,
           ),
           textAlign: TextAlign.center,
         ),
@@ -148,7 +150,9 @@ class UploadErrorCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'توقف عند ${(file.stoppedAtPercentage ?? 68).toInt()}%',
+                          file.stoppedAtPercentage == null
+                              ? 'لم يكتمل الرفع'
+                              : 'توقف عند ${file.stoppedAtPercentage!.toInt()}%',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -180,14 +184,16 @@ class UploadErrorCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       child: SizedBox(
                         height: 8,
-                        child: LinearProgressIndicator(
-                          value: ((file.stoppedAtPercentage ?? 68.0) / 100.0)
-                              .clamp(0.0, 1.0),
-                          backgroundColor: const Color(0xFFE2E8F0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppTheme.error,
-                          ),
-                        ),
+                        child: file.stoppedAtPercentage == null
+                            ? const ColoredBox(color: Color(0xFFE2E8F0))
+                            : LinearProgressIndicator(
+                                value: (file.stoppedAtPercentage! / 100.0)
+                                    .clamp(0.0, 1.0),
+                                backgroundColor: const Color(0xFFE2E8F0),
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  AppTheme.error,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -199,39 +205,55 @@ class UploadErrorCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.sync_problem,
-                        size: 14,
-                        color: AppTheme.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${file.lostPackets ?? 3} حزم مفقودة',
-                        style: const TextStyle(
-                          fontSize: 11,
+                  Flexible(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.sync_problem,
+                          size: 14,
                           color: AppTheme.textSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            file.lostPackets == null
+                                ? 'تعذر التحقق من الحزم'
+                                : '${file.lostPackets} حزم مفقودة',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.timer_outlined,
-                        size: 14,
-                        color: AppTheme.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'انقضاء المهلة بعد ${file.timeoutSeconds ?? 45} ثانية',
-                        style: const TextStyle(
-                          fontSize: 11,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 14,
                           color: AppTheme.textSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            file.timeoutSeconds == null
+                                ? 'سبب التوقف غير محدد'
+                                : 'انقضاء المهلة بعد ${file.timeoutSeconds} ثانية',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

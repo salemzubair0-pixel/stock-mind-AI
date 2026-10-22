@@ -160,9 +160,11 @@ class UploadProgressCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${(file.progress * 100).toInt()}%',
+                      file.progress > 0
+                          ? '${(file.progress * 100).toInt()}%'
+                          : 'جارٍ',
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.primaryDark,
                       ),
@@ -178,7 +180,7 @@ class UploadProgressCard extends StatelessWidget {
                 child: SizedBox(
                   height: 10,
                   child: LinearProgressIndicator(
-                    value: file.progress,
+                    value: file.progress > 0 ? file.progress : null,
                     backgroundColor: const Color(0xFFE2E8F0),
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       AppTheme.accent,
@@ -253,11 +255,11 @@ class UploadProgressCard extends StatelessWidget {
                               color: AppTheme.primaryDark,
                             ),
                           ),
-                          const Text(
-                            'مستقرة',
-                            style: TextStyle(
+                          Text(
+                            file.speed == '—' ? 'غير متاحة' : 'قيمة تقديرية',
+                            style: const TextStyle(
                               fontSize: 9,
-                              color: AppTheme.accent,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -285,9 +287,11 @@ class UploadProgressCard extends StatelessWidget {
                               color: AppTheme.textPrimary,
                             ),
                           ),
-                          const Text(
-                            'تقديري',
-                            style: TextStyle(
+                          Text(
+                            file.remainingTime == 'بانتظار استجابة الخادم'
+                                ? 'بانتظار البيانات'
+                                : 'تقديري',
+                            style: const TextStyle(
                               fontSize: 9,
                               color: AppTheme.textSecondary,
                             ),

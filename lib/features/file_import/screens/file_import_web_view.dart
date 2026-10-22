@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/import_file_model.dart';
 import '../../../core/models/upload_state.dart';
+import '../../../core/services/device_file_scanner.dart';
 import '../../../core/theme/app_theme.dart';
+import '../widgets/android_detected_files_panel.dart';
+import '../widgets/backend_connection_status.dart';
 import '../widgets/diagnostics_sidebar.dart';
 import '../widgets/discovered_schema_preview.dart';
 import '../widgets/file_dropzone_card.dart';
@@ -17,22 +20,44 @@ class FileImportWebView extends StatelessWidget {
   final ImportUploadState uploadState;
   final ImportFileModel currentFile;
   final VoidCallback onPickFile;
+  final Future<void> Function(List<int> bytes, String fileName) onFileDropped;
   final VoidCallback onStartUpload;
   final VoidCallback onCancelUpload;
   final VoidCallback onProceedToProcessing;
   final VoidCallback onResetToIdle;
   final ValueChanged<ImportUploadState> onSimulateStateChange;
+  final bool backendOnline;
+  final bool backendChecked;
+  final bool checkingBackend;
+  final String backendStatusText;
+  final VoidCallback onRefreshBackendStatus;
+  final bool showDeviceFiles;
+  final List<DiscoveredFileItem> discoveredFiles;
+  final bool scanningDeviceFiles;
+  final VoidCallback onRefreshDeviceFiles;
+  final ValueChanged<DiscoveredFileItem> onSelectDiscoveredFile;
 
   const FileImportWebView({
     super.key,
     required this.uploadState,
     required this.currentFile,
     required this.onPickFile,
+    required this.onFileDropped,
     required this.onStartUpload,
     required this.onCancelUpload,
     required this.onProceedToProcessing,
     required this.onResetToIdle,
     required this.onSimulateStateChange,
+    required this.backendOnline,
+    required this.backendChecked,
+    required this.checkingBackend,
+    required this.backendStatusText,
+    required this.onRefreshBackendStatus,
+    required this.showDeviceFiles,
+    required this.discoveredFiles,
+    required this.scanningDeviceFiles,
+    required this.onRefreshDeviceFiles,
+    required this.onSelectDiscoveredFile,
   });
 
   @override
@@ -55,6 +80,20 @@ class FileImportWebView extends StatelessWidget {
               child: Column(
                 children: [
                   const SizedBox(height: 24),
+                  Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1040),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: BackendConnectionStatus(
+                        isOnline: backendOnline,
+                        isChecked: backendChecked,
+                        isChecking: checkingBackend,
+                        message: backendStatusText,
+                        onRefresh: onRefreshBackendStatus,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
                   // Horizontal Stepper Bar (Matching Web screenshot)
                   _buildWebStepper(),
@@ -265,8 +304,20 @@ class FileImportWebView extends StatelessWidget {
           children: [
             Container(
               constraints: const BoxConstraints(maxWidth: 620),
-              child: FileDropzoneCard(onPickFile: onPickFile),
+              child: FileDropzoneCard(
+                onPickFile: onPickFile,
+                onFileDropped: onFileDropped,
+              ),
             ),
+            if (showDeviceFiles) ...[
+              const SizedBox(height: 16),
+              AndroidDetectedFilesPanel(
+                files: discoveredFiles,
+                isScanning: scanningDeviceFiles,
+                onRefresh: onRefreshDeviceFiles,
+                onSelectFile: onSelectDiscoveredFile,
+              ),
+            ],
             const SizedBox(height: 36),
             const WebFeatureHighlightCards(),
           ],
