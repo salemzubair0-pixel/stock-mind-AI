@@ -113,6 +113,18 @@ class DashboardChartData {
   final String aiPriorityAlertText;
   final String aiRecommendationText;
 
+  // Metadata from a real backend chart. These fields do not alter the visual theme;
+  // they let the existing chart widgets show server-provided labels and values.
+  final String? backendChartTitle;
+  final String? backendChartDescription;
+  final String? backendValueLabel;
+  final String? backendUnit;
+  final List<double>? backendRawValues;
+  final List<double>? backendSecondaryValues;
+  final List<String>? backendRawLabels;
+  final List<String>? backendSeriesLabels;
+
+
   const DashboardChartData({
     required this.fileName,
     required this.totalRows,
@@ -181,13 +193,190 @@ class DashboardChartData {
     required this.inventoryReviewCount,
     required this.aiPriorityAlertText,
     required this.aiRecommendationText,
+    this.backendChartTitle,
+    this.backendChartDescription,
+    this.backendValueLabel,
+    this.backendUnit,
+    this.backendRawValues,
+    this.backendSecondaryValues,
+    this.backendRawLabels,
+    this.backendSeriesLabels,
   });
+
+
+
+
+
+  DashboardChartData copyWith({
+    String? fileName,
+    int? totalRows,
+    int? totalColumns,
+    double? dataHealth,
+    double? totalRevenue,
+    String? formattedTotalRevenue,
+    String? primaryMetricName,
+    String? trendPercentage,
+    bool? isTrendPositive,
+    List<double>? linePoints,
+    String? peakTooltipText,
+    int? peakIndex,
+    List<String>? lineXLabels,
+    String? areaTotalFormatted,
+    List<double>? areaPoints,
+    List<String>? areaXLabels,
+    List<double>? comboBarHeights,
+    List<double>? comboMargins,
+    String? comboMarginBadge,
+    List<String>? comboLabels,
+    List<CategoryBarItem>? topCategories,
+    String? categoriesSubtitle,
+    List<ProductSalesItem>? bestSellers,
+    List<GroupedBarItem>? groupedBranches,
+    String? groupedLegendLabel1,
+    String? groupedLegendLabel2,
+    List<StackedBarItem>? stackedPeriods,
+    List<Stacked100Item>? stacked100Rows,
+    String? donutTotalFormatted,
+    List<DonutSegmentData>? donutSegments,
+    List<PieSegmentData>? pieSegments,
+    String? pieSubtitle,
+    TreemapData? treemap,
+    String? waterfallNetFormatted,
+    String? revenueStr,
+    String? cogsStr,
+    String? discountsStr,
+    String? grossProfitStr,
+    double? waterfallRevenueHeight,
+    double? waterfallCogsHeight,
+    double? waterfallDiscountsHeight,
+    double? waterfallProfitHeight,
+    double? waterfallCogsOffset,
+    double? waterfallDiscountsOffset,
+    List<Offset>? scatterPoints,
+    String? scatterRelationLabel,
+    String? scatterBottomLeft,
+    String? scatterBottomRight,
+    String? histogramCountLabel,
+    List<HistogramBinItem>? histogramBins,
+    BoxPlotMetric? boxPlot1,
+    BoxPlotMetric? boxPlot2,
+    List<HeatmapDayItem>? heatmapDays,
+    List<ParetoItem>? paretoItems,
+    BulletMetricItem? bullet1,
+    BulletMetricItem? bullet2,
+    String? kpiTotalSalesFormatted,
+    String? kpiQuantitySoldFormatted,
+    String? kpiGrossProfitFormatted,
+    String? kpiGrossMarginFormatted,
+    String? dateRangeFormatted,
+    String? salesPeakFormatted,
+    List<TopProductItem>? topPerformingProducts,
+    int? inventoryProductsCount,
+    int? inventoryReviewCount,
+    String? aiPriorityAlertText,
+    String? aiRecommendationText,
+    String? backendChartTitle,
+    String? backendChartDescription,
+    String? backendValueLabel,
+    String? backendUnit,
+    List<double>? backendRawValues,
+    List<double>? backendSecondaryValues,
+    List<String>? backendRawLabels,
+    List<String>? backendSeriesLabels,
+  }) {
+    return DashboardChartData(
+      fileName: fileName ?? this.fileName,
+      totalRows: totalRows ?? this.totalRows,
+      totalColumns: totalColumns ?? this.totalColumns,
+      dataHealth: dataHealth ?? this.dataHealth,
+      totalRevenue: totalRevenue ?? this.totalRevenue,
+      formattedTotalRevenue: formattedTotalRevenue ?? this.formattedTotalRevenue,
+      primaryMetricName: primaryMetricName ?? this.primaryMetricName,
+      trendPercentage: trendPercentage ?? this.trendPercentage,
+      isTrendPositive: isTrendPositive ?? this.isTrendPositive,
+      linePoints: linePoints ?? this.linePoints,
+      peakTooltipText: peakTooltipText ?? this.peakTooltipText,
+      peakIndex: peakIndex ?? this.peakIndex,
+      lineXLabels: lineXLabels ?? this.lineXLabels,
+      areaTotalFormatted: areaTotalFormatted ?? this.areaTotalFormatted,
+      areaPoints: areaPoints ?? this.areaPoints,
+      areaXLabels: areaXLabels ?? this.areaXLabels,
+      comboBarHeights: comboBarHeights ?? this.comboBarHeights,
+      comboMargins: comboMargins ?? this.comboMargins,
+      comboMarginBadge: comboMarginBadge ?? this.comboMarginBadge,
+      comboLabels: comboLabels ?? this.comboLabels,
+      topCategories: topCategories ?? this.topCategories,
+      categoriesSubtitle: categoriesSubtitle ?? this.categoriesSubtitle,
+      bestSellers: bestSellers ?? this.bestSellers,
+      groupedBranches: groupedBranches ?? this.groupedBranches,
+      groupedLegendLabel1: groupedLegendLabel1 ?? this.groupedLegendLabel1,
+      groupedLegendLabel2: groupedLegendLabel2 ?? this.groupedLegendLabel2,
+      stackedPeriods: stackedPeriods ?? this.stackedPeriods,
+      stacked100Rows: stacked100Rows ?? this.stacked100Rows,
+      donutTotalFormatted: donutTotalFormatted ?? this.donutTotalFormatted,
+      donutSegments: donutSegments ?? this.donutSegments,
+      pieSegments: pieSegments ?? this.pieSegments,
+      pieSubtitle: pieSubtitle ?? this.pieSubtitle,
+      treemap: treemap ?? this.treemap,
+      waterfallNetFormatted: waterfallNetFormatted ?? this.waterfallNetFormatted,
+      revenueStr: revenueStr ?? this.revenueStr,
+      cogsStr: cogsStr ?? this.cogsStr,
+      discountsStr: discountsStr ?? this.discountsStr,
+      grossProfitStr: grossProfitStr ?? this.grossProfitStr,
+      waterfallRevenueHeight: waterfallRevenueHeight ?? this.waterfallRevenueHeight,
+      waterfallCogsHeight: waterfallCogsHeight ?? this.waterfallCogsHeight,
+      waterfallDiscountsHeight: waterfallDiscountsHeight ?? this.waterfallDiscountsHeight,
+      waterfallProfitHeight: waterfallProfitHeight ?? this.waterfallProfitHeight,
+      waterfallCogsOffset: waterfallCogsOffset ?? this.waterfallCogsOffset,
+      waterfallDiscountsOffset: waterfallDiscountsOffset ?? this.waterfallDiscountsOffset,
+      scatterPoints: scatterPoints ?? this.scatterPoints,
+      scatterRelationLabel: scatterRelationLabel ?? this.scatterRelationLabel,
+      scatterBottomLeft: scatterBottomLeft ?? this.scatterBottomLeft,
+      scatterBottomRight: scatterBottomRight ?? this.scatterBottomRight,
+      histogramCountLabel: histogramCountLabel ?? this.histogramCountLabel,
+      histogramBins: histogramBins ?? this.histogramBins,
+      boxPlot1: boxPlot1 ?? this.boxPlot1,
+      boxPlot2: boxPlot2 ?? this.boxPlot2,
+      heatmapDays: heatmapDays ?? this.heatmapDays,
+      paretoItems: paretoItems ?? this.paretoItems,
+      bullet1: bullet1 ?? this.bullet1,
+      bullet2: bullet2 ?? this.bullet2,
+      kpiTotalSalesFormatted: kpiTotalSalesFormatted ?? this.kpiTotalSalesFormatted,
+      kpiQuantitySoldFormatted: kpiQuantitySoldFormatted ?? this.kpiQuantitySoldFormatted,
+      kpiGrossProfitFormatted: kpiGrossProfitFormatted ?? this.kpiGrossProfitFormatted,
+      kpiGrossMarginFormatted: kpiGrossMarginFormatted ?? this.kpiGrossMarginFormatted,
+      dateRangeFormatted: dateRangeFormatted ?? this.dateRangeFormatted,
+      salesPeakFormatted: salesPeakFormatted ?? this.salesPeakFormatted,
+      topPerformingProducts: topPerformingProducts ?? this.topPerformingProducts,
+      inventoryProductsCount: inventoryProductsCount ?? this.inventoryProductsCount,
+      inventoryReviewCount: inventoryReviewCount ?? this.inventoryReviewCount,
+      aiPriorityAlertText: aiPriorityAlertText ?? this.aiPriorityAlertText,
+      aiRecommendationText: aiRecommendationText ?? this.aiRecommendationText,
+      backendChartTitle: backendChartTitle ?? this.backendChartTitle,
+      backendChartDescription: backendChartDescription ?? this.backendChartDescription,
+      backendValueLabel: backendValueLabel ?? this.backendValueLabel,
+      backendUnit: backendUnit ?? this.backendUnit,
+      backendRawValues: backendRawValues ?? this.backendRawValues,
+      backendSecondaryValues: backendSecondaryValues ?? this.backendSecondaryValues,
+      backendRawLabels: backendRawLabels ?? this.backendRawLabels,
+      backendSeriesLabels: backendSeriesLabels ?? this.backendSeriesLabels,
+    );
+  }
 
   /// Formats numbers with comma separators (e.g. 1,842,500)
   static String formatWithCommas(num val) {
     final str = val.toStringAsFixed(0);
     final reg = RegExp(r'\B(?=(\d{3})+(?!\d))');
     return str.replaceAll(reg, ',');
+  }
+
+  static String formatBackendValue(num value, {String? unit}) {
+    final doubleValue = value.toDouble();
+    final text = doubleValue == doubleValue.roundToDouble()
+        ? formatWithCommas(doubleValue)
+        : doubleValue.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    if (unit == 'percentage') return '$text%';
+    return text;
   }
 
   /// Formats raw numbers cleanly (e.g. 1.2M, 340K, 45.2)
@@ -340,6 +529,409 @@ class DashboardChartData {
     final now = DateTime.now();
     return formatArabicDate(now, includeYear: true);
   }
+
+  /// Adapts one validated Django chart specification to the existing native
+  /// chart card model. It reuses the current chart widgets and their styling.
+  factory DashboardChartData.fromBackendChart(
+    Map<String, dynamic> chart, {
+    String? fileName,
+  }) {
+    final type = (chart['chart_type'] ?? '').toString();
+    const removedChartTypes = {'treemap', 'scatter', 'box_plot', 'heatmap'};
+    if (removedChartTypes.contains(type)) {
+      throw FormatException('نوع الرسم أُزيل من لوحة التحليل: $type');
+    }
+
+    final base = DashboardChartData.mockDefault();
+    final rawLabels = chart['labels'];
+    final rawValues = chart['values'];
+    if (rawLabels is! List || rawValues is! List || rawLabels.length < 2 || rawLabels.length != rawValues.length) {
+      throw const FormatException('بيانات الرسم القادمة من الخادم غير مكتملة.');
+    }
+    final labels = rawLabels.map((v) => v.toString()).toList(growable: false);
+    final values = <double>[];
+    for (final item in rawValues) {
+      if (item is! num || !item.toDouble().isFinite) {
+        throw const FormatException('تحتوي بيانات الرسم على قيمة رقمية غير صالحة.');
+      }
+      values.add(item.toDouble());
+    }
+    final title = (chart['title'] ?? 'تحليل بيانات').toString();
+    final description = (chart['description'] ?? '').toString();
+    final valueLabel = (chart['value_label'] ?? '').toString();
+    final unit = (chart['unit'] ?? 'number').toString();
+    final rawX = chart['x_values'];
+    final xValues = rawX is List && rawX.length == values.length && rawX.every((v) => v is num && v.toDouble().isFinite)
+        ? rawX.map((v) => (v as num).toDouble()).toList(growable: false)
+        : <double>[];
+    final rawSeries = chart['series'];
+    final series = rawSeries is List
+        ? rawSeries.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList(growable: false)
+        : <Map<String, dynamic>>[];
+    final seriesLabels = series.map((item) => (item['name'] ?? 'السلسلة').toString()).toList(growable: false);
+
+    List<double> seriesValues(int index) {
+      if (index < 0 || index >= series.length) return <double>[];
+      final raw = series[index]['values'];
+      if (raw is! List || raw.length != labels.length || !raw.every((v) => v is num && (v as num).toDouble().isFinite)) {
+        return <double>[];
+      }
+      return raw.map((v) => (v as num).toDouble()).toList(growable: false);
+    }
+
+    List<double> normalize(List<double> input, {bool invert = false}) {
+      if (input.isEmpty) return <double>[];
+      final minValue = input.reduce((a, b) => a < b ? a : b);
+      final maxValue = input.reduce((a, b) => a > b ? a : b);
+      final range = maxValue - minValue;
+      if (range.abs() < 0.0000001) return List<double>.filled(input.length, 0.5);
+      return input.map((value) {
+        final ratio = ((value - minValue) / range).clamp(0.0, 1.0).toDouble();
+        return invert ? 0.85 - ratio * 0.70 : 0.15 + ratio * 0.80;
+      }).toList(growable: false);
+    }
+
+    double maxPositive(List<double> input) {
+      if (input.isEmpty) return 1;
+      final maxValue = input.map((v) => v.abs()).reduce((a, b) => a > b ? a : b);
+      return maxValue > 0 ? maxValue : 1;
+    }
+
+    String numberText(double value) => formatWithCommas(value);
+    String compactText(double value) => formatCompact(value);
+    // Distinct, restrained colors: avoid near-identical greens in the pie/donut
+    // legends while allowing a larger number of categories than the old palette.
+    const colors = <Color>[
+      Color(0xFF0F766E), Color(0xFF2563EB), Color(0xFFD97706), Color(0xFF7C3AED),
+      Color(0xFFDB2777), Color(0xFF0891B2), Color(0xFF65A30D), Color(0xFFDC6262),
+      Color(0xFF4F46E5), Color(0xFFC2410C), Color(0xFF0D9488), Color(0xFF64748B),
+      Color(0xFF9333EA), Color(0xFF0284C7), Color(0xFFA16207), Color(0xFFBE123C),
+    ];
+    Color categoryColor(int index) {
+      if (index < colors.length) return colors[index];
+      // For unusually large category sets, continue with well-separated hues
+      // instead of limiting the chart to a fixed number of slices.
+      final hue = (index * 137.508) % 360;
+      return HSVColor.fromAHSV(1, hue, 0.55, 0.78).toColor();
+    }
+
+    final sumPositive = values.where((v) => v > 0).fold<double>(0, (sum, v) => sum + v);
+    List<DonutSegmentData> donutSegments() => List<DonutSegmentData>.generate(values.length, (i) {
+      final v = values[i];
+      return DonutSegmentData(
+        label: labels[i],
+        amount: compactText(v),
+        pct: sumPositive > 0 ? (v > 0 ? v / sumPositive : 0) : 0,
+        color: categoryColor(i),
+      );
+    });
+    List<PieSegmentData> pieSegments() => List<PieSegmentData>.generate(values.length, (i) {
+      final v = values[i];
+      return PieSegmentData(
+        label: labels[i],
+        pct: sumPositive > 0 ? (v > 0 ? v / sumPositive : 0) : 0,
+        color: categoryColor(i),
+      );
+    });
+
+    final common = <String, dynamic>{
+      'fileName': fileName ?? 'ملف التحليل',
+      'backendChartTitle': title,
+      'backendChartDescription': description,
+      'backendValueLabel': valueLabel,
+      'backendUnit': unit,
+      'backendRawValues': values,
+      'backendRawLabels': labels,
+      'backendSeriesLabels': seriesLabels,
+      'totalRevenue': values.fold<double>(0, (a, b) => a + b),
+      'formattedTotalRevenue': numberText(values.fold<double>(0, (a, b) => a + b)),
+      'primaryMetricName': valueLabel,
+    };
+
+    switch (type) {
+      case 'line':
+      case 'area':
+        final peakIndex = values.indexOf(values.reduce((a, b) => a > b ? a : b));
+        final first = values.first;
+        final last = values.last;
+        final pct = first != 0 ? ((last - first) / first * 100) : 0.0;
+        final commonTrend = {
+          ...common,
+          'trendPercentage': '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(1)}%',
+          'isTrendPositive': pct >= 0,
+          'linePoints': normalize(values, invert: true),
+          'lineXLabels': labels,
+          'peakIndex': peakIndex,
+          'peakTooltipText': '${labels[peakIndex]}: ${numberText(values[peakIndex])}',
+          'areaPoints': normalize(values, invert: true),
+          'areaXLabels': labels,
+          'areaTotalFormatted': numberText(values.fold<double>(0, (a, b) => a + b)),
+        };
+        return base.copyWith(
+          fileName: commonTrend['fileName'] as String,
+          backendChartTitle: title,
+          backendChartDescription: description,
+          backendValueLabel: valueLabel,
+          backendUnit: unit,
+          backendRawValues: values,
+          backendRawLabels: labels,
+          totalRevenue: values.fold<double>(0, (a, b) => a + b),
+          formattedTotalRevenue: numberText(values.fold<double>(0, (a, b) => a + b)),
+          trendPercentage: commonTrend['trendPercentage'] as String,
+          isTrendPositive: pct >= 0,
+          linePoints: normalize(values, invert: true),
+          lineXLabels: labels,
+          peakIndex: peakIndex,
+          peakTooltipText: '${labels[peakIndex]}: ${numberText(values[peakIndex])}',
+          areaPoints: normalize(values, invert: true),
+          areaXLabels: labels,
+          areaTotalFormatted: numberText(values.fold<double>(0, (a, b) => a + b)),
+        );
+      case 'combo':
+        final secondary = seriesValues(1);
+        if (seriesValues(0).length != values.length || secondary.length != values.length) {
+          throw const FormatException('الرسم المدمج يحتاج سلسلتين رقميتين متطابقتين.');
+        }
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: seriesValues(0),
+          backendSecondaryValues: secondary, backendRawLabels: labels,
+          backendSeriesLabels: seriesLabels,
+          comboBarHeights: normalize(seriesValues(0)),
+          comboMargins: normalize(secondary), comboLabels: labels,
+          comboMarginBadge: 'بيانات فعلية',
+        );
+      case 'vertical_bar':
+      case 'bar':
+        final maxV = maxPositive(values);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          topCategories: List<CategoryBarItem>.generate(values.length, (i) => CategoryBarItem(
+            label: labels[i], value: compactText(values[i]),
+            factor: (values[i].abs() / maxV).clamp(0.0, 1.0).toDouble(), color: colors[i % colors.length],
+          )),
+          categoriesSubtitle: description,
+        );
+      case 'horizontal_bar':
+        final maxV = maxPositive(values);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          bestSellers: List<ProductSalesItem>.generate(values.length, (i) => ProductSalesItem(
+            name: labels[i], amount: compactText(values[i]),
+            ratio: (values[i].abs() / maxV).clamp(0.0, 1.0).toDouble(), color: colors[i % colors.length],
+          )),
+        );
+      case 'grouped_bar':
+        final first = seriesValues(0);
+        final second = seriesValues(1);
+        if (first.length != values.length || second.length != values.length) {
+          throw const FormatException('الأعمدة المجمعة تحتاج سلسلتين رقميتين.');
+        }
+        final maxV = maxPositive([...first, ...second]);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: first, backendSecondaryValues: second,
+          backendRawLabels: labels, backendSeriesLabels: seriesLabels,
+          groupedBranches: List<GroupedBarItem>.generate(labels.length, (i) => GroupedBarItem(
+            label: labels[i], val1: (first[i].abs() / maxV).clamp(0.0, 1.0).toDouble(),
+            val2: (second[i].abs() / maxV).clamp(0.0, 1.0).toDouble(),
+          )),
+          groupedLegendLabel1: seriesLabels.isNotEmpty ? seriesLabels[0] : 'السلسلة 1',
+          groupedLegendLabel2: seriesLabels.length > 1 ? seriesLabels[1] : 'السلسلة 2',
+        );
+      case 'stacked_bar':
+        final seriesArrays = List<List<double>>.generate(series.length, (i) => seriesValues(i));
+        if (seriesArrays.length < 2 || seriesArrays.take(3).any((arr) => arr.length != values.length)) {
+          throw const FormatException('الرسم المكدس يحتاج سلسلتين رقميتين على الأقل.');
+        }
+        final rows = <StackedBarItem>[];
+        double maxTotal = 1;
+        final totals = List<double>.generate(labels.length, (i) => seriesArrays.take(3).fold<double>(0, (sum, arr) => sum + arr[i].abs()));
+        if (totals.isNotEmpty) maxTotal = totals.reduce((a, b) => a > b ? a : b);
+        for (int i = 0; i < labels.length; i++) {
+          final total = totals[i] > 0 ? totals[i] : 1;
+          rows.add(StackedBarItem(
+            label: labels[i], r1: seriesArrays[0][i].abs() / total,
+            r2: seriesArrays[1][i].abs() / total,
+            r3: seriesArrays.length > 2 ? seriesArrays[2][i].abs() / total : 0,
+            totalHeightFactor: (totals[i] / maxTotal).clamp(0.0, 1.0).toDouble(), isBold: false,
+          ));
+        }
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          backendSeriesLabels: seriesLabels, stackedPeriods: rows,
+        );
+      case 'stacked_100':
+        final seriesArrays = List<List<double>>.generate(series.length, (i) => seriesValues(i));
+        if (seriesArrays.length < 2 || seriesArrays.any((arr) => arr.length != values.length)) {
+          throw const FormatException('الرسم المكدس 100% يحتاج سلسلتين رقميتين على الأقل.');
+        }
+        final rows = <Stacked100Item>[];
+        for (int i = 0; i < labels.length; i++) {
+          final components = seriesArrays.map((arr) => arr[i].abs()).toList();
+          final total = components.fold<double>(0, (sum, v) => sum + v);
+          if (total <= 0) continue;
+          final p = components.map((v) => (v / total * 100).round()).toList();
+          while (p.length < 3) { p.add(0); }
+          rows.add(Stacked100Item(
+            period: labels[i], caption: seriesLabels.join(' / '),
+            w1: p[0].clamp(0, 100).toInt(), w2: p[1].clamp(0, 100).toInt(),
+            w3: p.length > 2 ? p[2].clamp(0, 100).toInt() : 0, isHighlight: false,
+          ));
+        }
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          backendSeriesLabels: seriesLabels, stacked100Rows: rows,
+        );
+      case 'donut':
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          donutSegments: donutSegments(), donutTotalFormatted: numberText(values.fold<double>(0, (a, b) => a + b)),
+        );
+      case 'pie':
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          pieSegments: pieSegments(), pieSubtitle: description,
+        );
+      case 'treemap':
+        if (values.length < 4) throw const FormatException('الخريطة الشجرية تحتاج أربع مجموعات على الأقل.');
+        final maxV = maxPositive(values);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          treemap: TreemapData(
+            block1Title: labels[0], block1Amount: compactText(values[0]),
+            block1Subtitle: '${(values[0].abs() / maxV * 100).toStringAsFixed(1)}% من أكبر قيمة',
+            block2Title: labels[1], block2Amount: compactText(values[1]),
+            block3Title: labels[2], block3Amount: compactText(values[2]),
+            block4Title: labels[3], block4Amount: compactText(values[3]),
+          ),
+        );
+      case 'waterfall':
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          revenueStr: values.isNotEmpty ? numberText(values[0]) : 'غير متاح',
+          cogsStr: values.length > 1 ? numberText(values[1]) : 'غير متاح',
+          discountsStr: values.length > 3 ? numberText(values[2]) : 'غير متاح',
+          grossProfitStr: values.length > 3 ? numberText(values[3]) : (values.length > 2 ? numberText(values[2]) : 'غير متاح'),
+          waterfallNetFormatted: values.isNotEmpty ? numberText(values.last) : 'غير متاح',
+          waterfallRevenueHeight: values.isNotEmpty ? (values[0].abs() / maxPositive(values) * 90).clamp(4.0, 90.0).toDouble() : 4.0,
+          waterfallCogsHeight: values.length > 1 ? (values[1].abs() / maxPositive(values) * 90).clamp(4.0, 90.0).toDouble() : 4.0,
+          waterfallDiscountsHeight: values.length > 3 ? (values[2].abs() / maxPositive(values) * 90).clamp(4.0, 90.0).toDouble() : 4.0,
+          waterfallProfitHeight: values.length > 2 ? (values.last.abs() / maxPositive(values) * 90).clamp(4.0, 90.0).toDouble() : 4.0,
+        );
+      case 'scatter':
+        if (xValues.length != values.length) throw const FormatException('الرسم المبعثر يحتاج إلى قيم لمحوري X وY.');
+        final xNorm = normalize(xValues);
+        final yNorm = normalize(values, invert: true);
+        final points = <Offset>[];
+        for (int i = 0; i < labels.length; i++) {
+          points.add(Offset(20.0 + xNorm[i] * 280.0, 105.0 * yNorm[i]));
+        }
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendSecondaryValues: xValues,
+          backendRawLabels: labels, scatterPoints: points,
+          scatterRelationLabel: description, scatterBottomLeft: 'X: ${(chart['x_label'] ?? (title.contains('كمية') || title.contains('الكمية') || description.contains('الكمية المباعة') ? 'الكمية المباعة' : 'المتغير X')).toString()}',
+          scatterBottomRight: 'Y: $valueLabel',
+        );
+      case 'histogram':
+        final maxCount = maxPositive(values);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          histogramCountLabel: 'إجمالي القيم: ${numberText(values.fold<double>(0, (a, b) => a + b))}',
+          histogramBins: List<HistogramBinItem>.generate(values.length, (i) => HistogramBinItem(
+            label: labels[i], count: numberText(values[i]),
+            height: (values[i].abs() / maxCount * 95).clamp(4.0, 95.0).toDouble(),
+            isPeak: values[i] == values.reduce((a, b) => a > b ? a : b),
+          )),
+        );
+      case 'box_plot':
+        if (values.length < 5) throw const FormatException('رسم الصندوق يحتاج الحد الأدنى والربيعين والوسيط والحد الأعلى.');
+        final minV = values[0]; final q1 = values[1]; final median = values[2]; final q3 = values[3]; final maxV = values[4];
+        if (!(minV <= q1 && q1 <= median && median <= q3 && q3 <= maxV) || maxV <= minV) {
+          throw const FormatException('ملخص التشتت الإحصائي غير صالح.');
+        }
+        double pos(double v) => 20.0 + ((v - minV) / (maxV - minV) * 250).clamp(0.0, 250.0).toDouble();
+        final start = pos(q1); final end = pos(q3);
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          boxPlot1: BoxPlotMetric(
+            title: '$valueLabel (الوسيط: ${numberText(median)})',
+            whiskerStart: pos(minV), whiskerEnd: pos(maxV), boxStart: start,
+            boxWidth: (end - start).clamp(1.0, 250.0).toDouble(), medianPos: pos(median),
+            outliers: const <double>[], color: const Color(0xFF0F766E),
+          ),
+          boxPlot2: const BoxPlotMetric(title: '', whiskerStart: 0, whiskerEnd: 0, boxStart: 0, boxWidth: 0, medianPos: 0, outliers: <double>[], color: Color(0xFF006C49)),
+        );
+      case 'heatmap':
+        if (series.length < 2 || series.any((item) => seriesValues(series.indexOf(item)).length != labels.length)) {
+          throw const FormatException('الخريطة الحرارية تحتاج سلسلة مستقلة لكل صف من البيانات.');
+        }
+        final allSeriesValues = List<List<double>>.generate(series.length, (i) => seriesValues(i));
+        final maxCell = maxPositive(allSeriesValues.expand((x) => x).toList());
+        final heatmap = <HeatmapDayItem>[];
+        for (int i = 0; i < labels.length; i++) {
+          final rawRowValues = allSeriesValues.map((arr) => arr[i]).toList(growable: false);
+          final rowValues = rawRowValues.map((value) => (value.abs() / maxCell).clamp(0.0, 1.0).toDouble()).toList(growable: false);
+          heatmap.add(HeatmapDayItem(day: labels[i], values: rowValues, rawValues: rawRowValues, isPeakDay: rowValues.isNotEmpty && rowValues.reduce((a, b) => a > b ? a : b) >= 0.999));
+        }
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          backendSeriesLabels: seriesLabels, heatmapDays: heatmap,
+        );
+      case 'pareto':
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          paretoItems: List<ParetoItem>.generate(values.length, (i) => ParetoItem(label: labels[i], pct: values[i].clamp(0.0, 100.0).toDouble())),
+        );
+      case 'bullet':
+        if (values.length < 2) throw const FormatException('مخطط الهدف يحتاج قيمة فعلية وهدفًا.');
+        final scale = values[0].abs() > values[1].abs() ? values[0].abs() : values[1].abs();
+        if (scale <= 0 || values[1] <= 0) throw const FormatException('هدف الأداء غير صالح.');
+        return base.copyWith(
+          fileName: fileName ?? 'ملف التحليل', backendChartTitle: title,
+          backendChartDescription: description, backendValueLabel: valueLabel,
+          backendUnit: unit, backendRawValues: values, backendRawLabels: labels,
+          bullet1: BulletMetricItem(
+            title: labels[0], ratioStr: '${numberText(values[0])} / ${numberText(values[1])}',
+            actualWidthFactor: (values[0].abs() / scale).clamp(0.0, 1.0).toDouble(),
+            targetMarkerFactor: (values[1].abs() / scale).clamp(0.0, 1.0).toDouble(),
+            targetLabel: '${labels[1]}: ${numberText(values[1])}', barColor: const Color(0xFF0F766E),
+          ),
+          bullet2: const BulletMetricItem(title: '', ratioStr: '', actualWidthFactor: 0, targetMarkerFactor: 0, targetLabel: '', barColor: Color(0xFF006C49)),
+        );
+      default:
+        throw FormatException('نوع الرسم غير مدعوم من الواجهة: $type');
+    }
+  }
+
 
   /// Extracts real analytical data from an uploaded [AnalysisResultModel]
   factory DashboardChartData.fromResult(AnalysisResultModel? result) {
@@ -849,7 +1441,7 @@ class DashboardChartData {
         final e = sortedCatEntries[i];
         final pct = top5Sum > 0 ? (e.value / top5Sum * 100).round() : 20;
         final shortLabel = e.key.length > 8 ? '${e.key.substring(0, 7)}..' : e.key;
-        pItems.add(ParetoItem(label: '$shortLabel ($pct%)', pct: pct));
+        pItems.add(ParetoItem(label: '$shortLabel ($pct%)', pct: pct.toDouble()));
       }
     } else {
       pItems.addAll(const [
@@ -1369,14 +1961,17 @@ class BoxPlotMetric {
 
 class HeatmapDayItem {
   final String day;
+  /// Normalized values used only for cell color intensity.
   final List<double> values;
+  /// Actual server values used in tooltips; null for the local preview.
+  final List<double>? rawValues;
   final bool isPeakDay;
-  const HeatmapDayItem({required this.day, required this.values, this.isPeakDay = false});
+  const HeatmapDayItem({required this.day, required this.values, this.rawValues, this.isPeakDay = false});
 }
 
 class ParetoItem {
   final String label;
-  final int pct;
+  final double pct;
   const ParetoItem({required this.label, required this.pct});
 }
 

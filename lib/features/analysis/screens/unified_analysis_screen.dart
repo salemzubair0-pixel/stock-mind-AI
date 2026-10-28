@@ -744,9 +744,11 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
         return;
       }
       setState(() {
-        if (_processingProgress < 0.88) {
+        if (_processingProgress < 0.96) {
           _processingProgress += 0.025;
-          if (_processingProgress >= 0.60) {
+          if (_processingProgress >= 0.85) {
+            _processingActiveStep = 3; // Dashboard preparation
+          } else if (_processingProgress >= 0.60) {
             _processingActiveStep = 2; // Django AI Engine
           } else if (_processingProgress >= 0.30) {
             _processingActiveStep = 1; // Accounting & trends
@@ -770,7 +772,7 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
           try {
             final understandResp = await BackendApiService.understandData(
               _backendFileId!,
-            );
+            ).timeout(const Duration(seconds: 4));
             if (understandResp.extractedInsights.isNotEmpty) {
               extraAiInsights.addAll(understandResp.extractedInsights);
             }

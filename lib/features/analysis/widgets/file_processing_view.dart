@@ -7,18 +7,22 @@ class FileProcessingView extends StatefulWidget {
   final String fileSizeFormatted;
   final int totalRows;
   final int totalColumns;
-  final double progress; // 0.0 to 1.0
+  final double progress; // visual progress based on completed server stages
   final int activeStepIndex; // 0 to 3
+  final bool isWaitingForServer;
+  final int elapsedSeconds;
   final VoidCallback onCancel;
 
   const FileProcessingView({
     super.key,
     required this.fileName,
     required this.fileSizeFormatted,
-    this.totalRows = 14820,
-    this.totalColumns = 18,
+    this.totalRows = 0,
+    this.totalColumns = 0,
     required this.progress,
     required this.activeStepIndex,
+    this.isWaitingForServer = false,
+    this.elapsedSeconds = 0,
     required this.onCancel,
   });
 
@@ -275,7 +279,9 @@ class _FileProcessingViewState extends State<FileProcessingView>
                         ),
                         child: Stack(
                           children: [
-                            FractionallySizedBox(
+                            AnimatedFractionallySizedBox(
+                              duration: const Duration(milliseconds: 140),
+                              curve: Curves.easeOutCubic,
                               widthFactor: widget.progress.clamp(0.04, 1.0),
                               child: Container(
                                 decoration: BoxDecoration(
@@ -309,18 +315,26 @@ class _FileProcessingViewState extends State<FileProcessingView>
                         children: [
                           Text(
                             '$pct% مكتمل',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF065F46),
+                              color: pct >= 100
+                                  ? const Color(0xFF047857)
+                                  : const Color(0xFF065F46),
                             ),
                           ),
                           Text(
-                            'المرحلة ${(widget.activeStepIndex + 1).clamp(1, 4)} من 4',
-                            style: const TextStyle(
+                            pct >= 100
+                                ? 'اكتملت المعالجة بنجاح'
+                                : widget.isWaitingForServer
+                                    ? 'بانتظار الخادم • ${widget.elapsedSeconds} ثانية'
+                                    : 'المرحلة ${(widget.activeStepIndex + 1).clamp(1, 4)} من 4',
+                            style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF64748B),
+                              color: pct >= 100
+                                  ? const Color(0xFF047857)
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                         ],
@@ -353,7 +367,7 @@ class _FileProcessingViewState extends State<FileProcessingView>
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          '${widget.fileName}  •  ${_formatNumber(widget.totalRows)} سجلاً  •  ${widget.fileSizeFormatted}',
+                          '${widget.fileName}  •  ${widget.totalRows > 0 ? '${_formatNumber(widget.totalRows)} سجلاً' : 'عدد السجلات غير متاح'}  •  ${widget.fileSizeFormatted}${widget.isWaitingForServer ? '  •  مضى ${widget.elapsedSeconds} ثانية' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -639,7 +653,7 @@ class _FileProcessingViewState extends State<FileProcessingView>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${_formatNumber(widget.totalRows)} سجلاً • ${widget.totalColumns} أعمدة • ${widget.fileSizeFormatted}',
+                              '${widget.totalRows > 0 ? '${_formatNumber(widget.totalRows)} سجلاً' : 'عدد السجلات غير متاح'} • ${widget.totalColumns > 0 ? '${widget.totalColumns} أعمدة' : 'عدد الأعمدة غير متاح'} • ${widget.fileSizeFormatted}${widget.isWaitingForServer ? ' • مضى ${widget.elapsedSeconds} ثانية' : ''}',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF64748B),
