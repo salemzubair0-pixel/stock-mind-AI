@@ -573,7 +573,7 @@ class DashboardChartData {
     List<double> seriesValues(int index) {
       if (index < 0 || index >= series.length) return <double>[];
       final raw = series[index]['values'];
-      if (raw is! List || raw.length != labels.length || !raw.every((v) => v is num && (v as num).toDouble().isFinite)) {
+      if (raw is! List || raw.length != labels.length || !raw.every((v) => v is num && v.toDouble().isFinite)) {
         return <double>[];
       }
       return raw.map((v) => (v as num).toDouble()).toList(growable: false);

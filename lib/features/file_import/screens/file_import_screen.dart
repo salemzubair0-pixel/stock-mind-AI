@@ -6,13 +6,11 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/models/import_file_model.dart';
 import '../../../core/models/upload_state.dart';
-import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/services/backend_api_service.dart';
 import '../../../core/services/device_file_scanner.dart';
 import '../../../core/services/file_bytes_reader.dart';
 import '../../../core/services/file_analysis_service.dart';
 import '../../dashboard/widgets/dashboard_screen.dart';
-import 'file_import_mobile_view.dart';
 import 'file_import_web_view.dart';
 
 class FileImportScreen extends StatefulWidget {
@@ -550,51 +548,26 @@ class _FileImportScreenState extends State<FileImportScreen>
 
   @override
   Widget build(BuildContext context) {
-    final androidFilesAvailable = _supportsAndroidFileImport;
-
-    return ResponsiveLayout(
-      mobile: FileImportMobileView(
-        uploadState: _uploadState,
-        currentFile: _currentFile,
-        onPickFile: _handlePickFile,
-        onFileDropped: _handleDroppedFile,
-        onStartUpload: _handleStartUpload,
-        onCancelUpload: _handleCancelUpload,
-        onProceedToProcessing: _handleProceedToProcessing,
-        onResetToIdle: _handleResetToIdle,
-        onSimulateStateChange: _handleSimulateState,
-        backendOnline: _backendOnline,
-        backendChecked: _backendChecked,
-        checkingBackend: _checkingBackend,
-        backendStatusText: _backendStatusText,
-        onRefreshBackendStatus: _checkBackendHealth,
-        showDeviceFiles: androidFilesAvailable,
-        discoveredFiles: _discoveredFiles,
-        scanningDeviceFiles: _scanningDeviceFiles,
-        onRefreshDeviceFiles: () => _scanDeviceFiles(forceRefresh: true),
-        onSelectDiscoveredFile: _handleSelectDiscoveredFile,
-      ),
-      web: FileImportWebView(
-        uploadState: _uploadState,
-        currentFile: _currentFile,
-        onPickFile: _handlePickFile,
-        onFileDropped: _handleDroppedFile,
-        onStartUpload: _handleStartUpload,
-        onCancelUpload: _handleCancelUpload,
-        onProceedToProcessing: _handleProceedToProcessing,
-        onResetToIdle: _handleResetToIdle,
-        onSimulateStateChange: _handleSimulateState,
-        backendOnline: _backendOnline,
-        backendChecked: _backendChecked,
-        checkingBackend: _checkingBackend,
-        backendStatusText: _backendStatusText,
-        onRefreshBackendStatus: _checkBackendHealth,
-        showDeviceFiles: androidFilesAvailable,
-        discoveredFiles: _discoveredFiles,
-        scanningDeviceFiles: _scanningDeviceFiles,
-        onRefreshDeviceFiles: () => _scanDeviceFiles(forceRefresh: true),
-        onSelectDiscoveredFile: _handleSelectDiscoveredFile,
-      ),
+    return FileImportWebView(
+      uploadState: _uploadState,
+      currentFile: _currentFile,
+      onPickFile: _handlePickFile,
+      onFileDropped: _handleDroppedFile,
+      onStartUpload: _handleStartUpload,
+      onCancelUpload: _handleCancelUpload,
+      onProceedToProcessing: _handleProceedToProcessing,
+      onResetToIdle: _handleResetToIdle,
+      onSimulateStateChange: _handleSimulateState,
+      backendOnline: _backendOnline,
+      backendChecked: _backendChecked,
+      checkingBackend: _checkingBackend,
+      backendStatusText: _backendStatusText,
+      onRefreshBackendStatus: _checkBackendHealth,
+      showDeviceFiles: _supportsAndroidFileImport,
+      discoveredFiles: _discoveredFiles,
+      scanningDeviceFiles: _scanningDeviceFiles,
+      onRefreshDeviceFiles: () => _scanDeviceFiles(forceRefresh: true),
+      onSelectDiscoveredFile: _handleSelectDiscoveredFile,
     );
   }
 }

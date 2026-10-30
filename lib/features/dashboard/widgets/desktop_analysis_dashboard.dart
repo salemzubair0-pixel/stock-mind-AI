@@ -5,6 +5,8 @@ import '../../analysis/widgets/stockmind_logo_icon.dart';
 import 'charts/backend_chart_spec.dart';
 import 'dashboard_chart_painters.dart';
 import 'charts/charts.dart';
+import '../../alerts_recommendations/widgets/alerts_recommendations_content.dart';
+import '../../smart_analyst/widgets/smart_analyst_content.dart';
 
 /// Desktop Dashboard 1: لوحة نتائج التحليل (Desktop Overview / Analysis Dashboard)
 /// Matches Image 3 precisely.
@@ -81,11 +83,6 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
     final chart = _backendTrend;
     if (chart == null) return 'لا تتوفر تواريخ ومبيعات رقمية كافية لعرض الاتجاه الزمني';
     return '${chart.description} (${chart.labels.length} فترة)';
-  }
-
-  String _backendMetricValueOr(String key, String unavailable) {
-    final value = widget.backendDashboard?.metricValue(key);
-    return value == null ? unavailable : _formatBackendNumber(value, decimals: value == value.roundToDouble() ? 0 : 2);
   }
 
   String _backendPeriodLabel() {
@@ -252,7 +249,22 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
                                 'لوحة تفصيلية متقدمة لمسارات وقنوات وأداء المبيعات',
                             icon: Icons.point_of_sale_rounded,
                           )
-                        : _buildMainDashboardBody(),
+                        : _currentNavId == 'alerts-recommendations'
+                            ? AlertsRecommendationsContent(
+                                fileName: widget.backendFileName ?? 'sales_data.xlsx',
+                                onNavigateToProduct: (sku) =>
+                                    _handleNavSelection('products-categories'),
+                              )
+                            : (_currentNavId == 'ai-market-analyst' ||
+                                    _currentNavId == 'smart-analyst')
+                                ? SmartAnalystContent(
+                                    fileName: widget.backendFileName ??
+                                        'مبيعات_سبتمبر.xlsx',
+                                    onBackToDashboard: () =>
+                                        _handleNavSelection(
+                                            'analytics-dashboard'),
+                                  )
+                                : _buildMainDashboardBody(),
                   ),
                 ],
               ),
@@ -525,10 +537,16 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
         'isEnabled': false,
       },
       {
+        'id': 'ai-market-analyst',
+        'title': 'المحلل الذكي',
+        'icon': Icons.psychology_rounded,
+        'isEnabled': true,
+      },
+      {
         'id': 'alerts-recommendations',
         'title': 'التنبيهات والتوصيات',
-        'icon': Icons.notifications_none_rounded,
-        'isEnabled': false,
+        'icon': Icons.notifications_active_outlined,
+        'isEnabled': true,
       },
       {
         'id': 'data-quality',
@@ -766,6 +784,43 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
                         fontWeight: FontWeight.w700,
                         color:
                             isActive ? Colors.white : const Color(0xFF005B41),
+                      ),
+                    ),
+                  ),
+                if (id == 'ai-market-analyst')
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? Colors.white.withValues(alpha: 0.2)
+                          : const Color(0xFFE5EEFF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'AI PRO',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color:
+                            isActive ? Colors.white : const Color(0xFF005C55),
+                      ),
+                    ),
+                  ),
+                if (id == 'alerts-recommendations')
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFBA1A1A),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      '3',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
                   ),

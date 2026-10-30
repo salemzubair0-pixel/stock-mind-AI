@@ -51,9 +51,9 @@ void main() {
       );
 
       // Verify presence of title and percentage
-      expect(find.text('جاري المعالجة واستخراج الرؤى الذكية'), findsOneWidget);
-      expect(find.text('جاري معالجة البيانات (65%)'), findsOneWidget);
-      expect(find.text('financial_records.xlsx'), findsOneWidget);
+      expect(find.text('جاري المعالجة...'), findsOneWidget);
+      expect(find.text('65% مكتمل'), findsOneWidget);
+      expect(find.textContaining('financial_records.xlsx'), findsOneWidget);
       expect(find.text('إلغاء المعالجة'), findsOneWidget);
 
       // Tap Cancel button

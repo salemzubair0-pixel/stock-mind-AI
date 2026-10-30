@@ -5,12 +5,10 @@ import '../../../core/models/analysis_result_model.dart';
 import '../../../core/models/backend_analysis_result.dart';
 import 'charts/backend_chart_spec.dart';
 import '../../../core/models/import_file_model.dart';
-import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/services/backend_api_service.dart';
 import '../../analysis/models/dashboard_chart_data.dart';
 import '../../analysis/widgets/file_processing_view.dart';
 import 'desktop_analysis_dashboard.dart';
-import 'mobile_analysis_dashboard.dart';
 
 /// The primary Responsive Dashboard screen in `lib/features/dashboard`.
 /// Seamlessly hosts and routes between the 4 dedicated dashboard widgets:
@@ -37,9 +35,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Active navigation state for desktop & mobile
+  // Active navigation state for desktop
   String _activeDesktopNav = 'analytics-dashboard';
-  int _mobileNavIndex = 0; // 0 = التحليل, 4 = المزيد / معرض الرسوم
 
   late DashboardChartData _chartData;
 
@@ -237,62 +234,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildResponsiveDashboard(BuildContext context) {
-    return ResponsiveLayout(
-      // MOBILE VIEWS
-      // "الاشكال حق الداشبورد في التحليل تمام ولاكن المزيد يفترض ان يكون فارغ الى حين يجي وقته ونعمله تمام"
-      mobile: MobileAnalysisDashboard(
-        result: widget.result,
-        chartData: _chartData,
-        backendDashboard: _backendDashboard,
-        backendFileName: _backendResult?.fileName ?? widget.file.name,
-        currentNavIndex: _mobileNavIndex,
-        onNavTabChanged: (idx) {
-          setState(() => _mobileNavIndex = idx);
-        },
-        onUploadNewFile: () => Navigator.of(context).maybePop(),
-        onExportReport: () =>
-            _showNotification('تم تصدير التقرير التنفيذي بنجاح.'),
-        onViewAllProducts: () => setState(() => _mobileNavIndex = 0),
-        onViewInventoryDetails: () => _showNotification(
-          _backendDashboard?.section('inventory_summary')?['message']?.toString().isNotEmpty == true
-              ? _backendDashboard!.section('inventory_summary')!['message'].toString()
-              : 'لا توجد تفاصيل مخزون إضافية في نتيجة التحليل الحالية.',
-        ),
-        onViewAlertsDetails: () =>
-            _showNotification('عرض كافة التنبيهات والتوصيات الذكية'),
-        onViewDataQualityDetails: () => _showNotification(
-          _backendDashboard?.section('data_quality')?['message']?.toString().isNotEmpty == true
-              ? _backendDashboard!.section('data_quality')!['message'].toString()
-              : 'لا تتوفر تفاصيل إضافية عن جودة البيانات في نتيجة التحليل الحالية.',
-        ),
-      ),
-
-      // DESKTOP VIEWS
-      // "معرض الرسوم البيانية في الويب هذا يكون في نفس صفحة لوحة التحليل و بالنسبة لتحليل المبيعات هذا حاليا فارغ لين يجي وقته بنعمل عليه"
-      web: DesktopAnalysisDashboard(
-        result: widget.result,
-        chartData: _chartData,
-        backendDashboard: _backendDashboard,
-        backendFileName: _backendResult?.fileName ?? widget.file.name,
-        activeNavId: _activeDesktopNav,
-        onNavChanged: (newNavId) {
-          setState(() => _activeDesktopNav = newNavId);
-        },
-        onUploadNewFile: () => Navigator.of(context).maybePop(),
-        onExportPdf: () => _showNotification(
-            'جاري إعداد وتحميل التقرير التنفيذي بصيغة PDF...'),
-        onReturnToUpload: () => Navigator.of(context).maybePop(),
-        onViewProductAnalysis: () =>
-            setState(() => _activeDesktopNav = 'charts-gallery'),
-        onViewInventoryDetails: () =>
-            _showNotification('جاري تحميل تفاصيل المخزون...'),
-        onViewAlertsDetails: () =>
-            _showNotification('عرض كافة إجراءات التنبيهات الحرجة'),
-        onViewAiRecommendations: () =>
-            _showNotification('عرض التوصيات الكاملة ومحاكاتها'),
-        onViewDataQualityReport: () =>
-            _showNotification('عرض التقرير الفني لجودة وسلامة البيانات'),
-      ),
+    return DesktopAnalysisDashboard(
+      result: widget.result,
+      chartData: _chartData,
+      backendDashboard: _backendDashboard,
+      backendFileName: _backendResult?.fileName ?? widget.file.name,
+      activeNavId: _activeDesktopNav,
+      onNavChanged: (newNavId) {
+        setState(() => _activeDesktopNav = newNavId);
+      },
+      onUploadNewFile: () => Navigator.of(context).maybePop(),
+      onExportPdf: () => _showNotification(
+          'جاري إعداد وتحميل التقرير التنفيذي بصيغة PDF...'),
+      onReturnToUpload: () => Navigator.of(context).maybePop(),
+      onViewProductAnalysis: () =>
+          setState(() => _activeDesktopNav = 'charts-gallery'),
+      onViewInventoryDetails: () =>
+          _showNotification('جاري تحميل تفاصيل المخزون...'),
+      onViewAlertsDetails: () =>
+          setState(() => _activeDesktopNav = 'alerts-recommendations'),
+      onViewAiRecommendations: () =>
+          setState(() => _activeDesktopNav = 'alerts-recommendations'),
+      onViewDataQualityReport: () =>
+          _showNotification('عرض التقرير الفني لجودة وسلامة البيانات'),
     );
   }
 }

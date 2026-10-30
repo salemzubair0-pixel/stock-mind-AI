@@ -5,6 +5,9 @@ import '../../analysis/widgets/stockmind_logo_icon.dart';
 import 'charts/backend_chart_spec.dart';
 import 'dashboard_chart_painters.dart';
 import 'charts/charts.dart';
+import '../../alerts_recommendations/widgets/alerts_recommendations_content.dart';
+import '../../smart_analyst/screens/smart_analyst_screen.dart';
+import '../../smart_analyst/widgets/smart_analyst_theme.dart';
 
 /// Mobile Dashboard 1: لوحة نتائج التحليل (Overview / Analysis Dashboard for Mobile)
 /// Matches Image 1 precisely.
@@ -44,6 +47,7 @@ class MobileAnalysisDashboard extends StatefulWidget {
 }
 
 class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _showAllTopProducts = false;
   bool _showAllMobileInsights = false;
 
@@ -80,12 +84,6 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
     return 'الفترة غير متاحة';
   }
 
-  String _backendRowsLabel() {
-    final dashboard = widget.backendDashboard;
-    if (dashboard == null) return 'عدد الحركات المحللة: 154,200 معاملة موثقة';
-    final rows = dashboard.dataset['rows'];
-    return rows is num ? 'عدد الصفوف المحللة: ${rows.toInt()}' : 'عدد الصفوف غير متاح';
-  }
 
   String _backendMetricValue(String key, String previewValue) {
     final dashboard = widget.backendDashboard;
@@ -165,6 +163,9 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        key: _scaffoldKey,
+        drawer: _buildMobileDrawer(context),
+        // drawer: _buildMobileDrawer(context),
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
           child: Column(
@@ -215,6 +216,10 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
                         _buildAiAlertsCard(),
                         const SizedBox(height: 14),
 
+                        // Smart Analyst AI Interactive Card
+                        // _buildSmartAnalystHeroCard(context),
+                        const SizedBox(height: 14),
+
                         // Data Quality Summary Card
                         _buildDataQualityCard(),
                         const SizedBox(height: 18),
@@ -239,10 +244,12 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
                   'هذا القسم فارغ حالياً، وسيتم تفعيله والعمل عليه لاحقاً.',
                 )
               else if (_navIndex == 3)
-                _buildEmptyMobileTab(
-                  'التنبيهات الذكية',
-                  Icons.notifications_none_rounded,
-                  'هذا القسم فارغ حالياً، وسيتم تفعيله والعمل عليه لاحقاً.',
+                Expanded(
+                  child: AlertsRecommendationsContent(
+                    fileName: widget.backendFileName ?? 'sales_data.xlsx',
+                    onNavigateToProduct: (sku) =>
+                        setState(() => _navIndex = 0),
+                  ),
                 )
               else
                 _buildEmptyMobileTab(
@@ -359,11 +366,12 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
 
           const SizedBox(width: 6),
 
+
           // Menu button
           IconButton(
             icon: const Icon(Icons.menu_rounded, color: Color(0xFF1E293B)),
             onPressed: () {
-              Scaffold.maybeOf(context)?.openDrawer();
+              _scaffoldKey.currentState?.openDrawer();
             },
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -1624,11 +1632,6 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
     return columns == null ? 'الأعمدة: غير متاحة' : 'الأعمدة: ${_formatBackendNumber(columns)}';
   }
 
-  String _mobileQualityDuplicatesLabel() {
-    final quality = _backendSection('data_quality');
-    final duplicates = _backendNumber(quality?['duplicate_rows']) ?? _backendNumber(widget.backendDashboard?.dataset['duplicate_rows']);
-    return duplicates == null ? 'الصفوف المكررة: غير متاح' : 'الصفوف المكررة: ${_formatBackendNumber(duplicates)}';
-  }
 
   String _mobileQualityDuplicateMissingLabel() {
     if (widget.backendDashboard == null) return '0 تكرارات غير مسجلة';
@@ -1844,6 +1847,300 @@ class _MobileAnalysisDashboardState extends State<MobileAnalysisDashboard> {
       ),
     );
   }
+
+
+  // ==========================================
+  // SMART ANALYST MOBILE DRAWER
+  // ==========================================
+  Widget _buildMobileDrawer(BuildContext context) {
+    final fileName = widget.backendFileName ?? 'sales_data.xlsx';
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Drawer Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const StockMindLogoIcon(size: 32, borderRadius: 8),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'StockMind AI',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: SmartAnalystTheme.primary,
+                          ),
+                        ),
+                        Text(
+                          'المحلل المالي الذكي',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD1FAE5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(Icons.circle, size: 6, color: Color(0xFF059669)),
+                        SizedBox(width: 4),
+                        Text(
+                          'متصل',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF065F46),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Navigation List
+            Expanded(
+              child: ListView(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                children: [
+                  _buildDrawerItem(
+                    icon: Icons.dashboard_outlined,
+                    label: 'لوحة التحليل',
+                    isSelected: _navIndex == 0,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _navIndex = 0);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.trending_up_rounded,
+                    label: 'تحليل المبيعات',
+                    isSelected: _navIndex == 1,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _navIndex = 1);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.inventory_2_outlined,
+                    label: 'تحليل المخزون',
+                    isSelected: _navIndex == 2,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _navIndex = 2);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.notifications_none_rounded,
+                    label: 'التنبيهات والتوصيات',
+                    badgeText: '5',
+                    badgeBg: const Color(0xFFFFE4E6),
+                    badgeFg: const Color(0xFFE11D48),
+                    isSelected: _navIndex == 3,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _navIndex = 3);
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  // Highlighted Smart Analyst Item
+                  Container(
+                    decoration: BoxDecoration(
+                      color: SmartAnalystTheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: SmartAnalystTheme.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.psychology_rounded,
+                        color: SmartAnalystTheme.primary,
+                        size: 22,
+                      ),
+                      title: const Text(
+                        'المحلل الذكي',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: SmartAnalystTheme.primary,
+                        ),
+                      ),
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: SmartAnalystTheme.primary,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'AI PRO',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => SmartAnalystScreen(
+                              fileName: fileName,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _buildDrawerItem(
+                    icon: Icons.verified_outlined,
+                    label: 'جودة البيانات',
+                    onTap: () {
+                      Navigator.pop(context);
+                      widget.onViewDataQualityDetails?.call();
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'سجل التحليلات',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.settings_outlined,
+                    label: 'الإعدادات',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+
+            // Drawer Footer
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.attach_file_rounded,
+                    size: 14,
+                    color: Color(0xFF64748B),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      fileName,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Text(
+                    'Quant v2.4',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                      color: Color(0xFF94A3B8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawerItem({
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    bool isSelected = false,
+    String? badgeText,
+    Color? badgeBg,
+    Color? badgeFg,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 2),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? const Color(0xFF005B41).withValues(alpha: 0.1)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: ListTile(
+        dense: true,
+        leading: Icon(
+          icon,
+          size: 20,
+          color:
+              isSelected ? const Color(0xFF005B41) : const Color(0xFF64748B),
+        ),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color:
+                isSelected ? const Color(0xFF005B41) : const Color(0xFF334155),
+          ),
+        ),
+        trailing: badgeText != null
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badgeBg ?? const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: badgeFg ?? const Color(0xFF475569),
+                  ),
+                ),
+              )
+            : null,
+        onTap: onTap,
+      ),
+    );
+  }
+
 
   Widget _buildEmptyMobileTab(String title, IconData icon, String subtitle) {
     return Expanded(

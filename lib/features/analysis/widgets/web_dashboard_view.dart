@@ -4,6 +4,7 @@ import '../../../core/models/analysis_result_model.dart';
 import '../models/dashboard_chart_data.dart';
 import 'dashboard_chart_painters.dart';
 import 'stockmind_logo_icon.dart';
+import '../../smart_analyst/screens/smart_analyst_screen.dart';
 
 /// Full Web Overview Dashboard implementing HTML 1 and HTML 2 specifications.
 /// Includes Fixed Right Sidebar (288px RTL), Fixed Top Header with backdrop blur,
@@ -281,6 +282,26 @@ class _WebDashboardViewState extends State<WebDashboardView> {
                   badgeTextColor: const Color(0xFFBA1A1A),
                   isActive: _activeNav == 'alerts-and-recommendations',
                   onTap: () => setState(() => _activeNav = 'alerts-and-recommendations'),
+                ),
+                _buildSidebarNavItem(
+                  id: 'ai-market-analyst',
+                  icon: Icons.psychology_rounded,
+                  title: 'المحلل الذكي',
+                  badge: 'AI PRO',
+                  badgeColor: const Color(0xFFE5EEFF),
+                  badgeTextColor: const Color(0xFF005C55),
+                  isActive: _activeNav == 'ai-market-analyst',
+                  onTap: () {
+                    setState(() => _activeNav = 'ai-market-analyst');
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (ctx) => SmartAnalystScreen(
+                          fileName: _data.fileName,
+                          onBackToDashboard: () => Navigator.of(ctx).pop(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 _buildSidebarNavItem(
                   id: 'data-quality',

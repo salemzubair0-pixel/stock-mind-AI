@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Helper widget to switch cleanly between mobile and web/desktop layouts
+/// Layout manager tailored specifically for Web & Desktop environments.
+/// Ensures the application consistently delivers the comprehensive Web & Desktop interface.
 class ResponsiveLayout extends StatelessWidget {
-  final Widget mobile;
+  final Widget? mobile;
   final Widget web;
   final Widget? tablet;
 
   const ResponsiveLayout({
     super.key,
-    required this.mobile,
+    this.mobile,
     required this.web,
     this.tablet,
   });
@@ -16,28 +17,24 @@ class ResponsiveLayout extends StatelessWidget {
   static const double mobileBreakpoint = 950.0;
   static const double tabletBreakpoint = 1200.0;
 
-  static bool isMobile(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < mobileBreakpoint;
+  /// The application targets Web & Desktop exclusively.
+  static bool isMobile(BuildContext context) => false;
 
   static bool isTablet(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    return width >= mobileBreakpoint && width < tabletBreakpoint;
+    return width < tabletBreakpoint;
   }
 
-  static bool isWeb(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= mobileBreakpoint;
+  static bool isWeb(BuildContext context) => true;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= tabletBreakpoint) {
-          return web;
-        } else if (constraints.maxWidth >= mobileBreakpoint) {
-          return tablet ?? web;
-        } else {
-          return mobile;
+        if (constraints.maxWidth < tabletBreakpoint && tablet != null) {
+          return tablet!;
         }
+        return web;
       },
     );
   }
