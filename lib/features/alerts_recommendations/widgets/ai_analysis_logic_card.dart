@@ -6,11 +6,11 @@ class AiAnalysisLogicCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5EEFF), width: 1),
+        border: Border.all(color: const Color(0xFFE5EEFF)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.025),
@@ -22,7 +22,6 @@ class AiAnalysisLogicCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Row(
             children: [
               Container(
@@ -38,10 +37,10 @@ class AiAnalysisLogicCard extends StatelessWidget {
                   color: Color(0xFF005C55),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'كيف يكتشف النظام هذه الأنماط؟',
+                  'كيف تُنتج هذه النتائج؟',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -52,55 +51,35 @@ class AiAnalysisLogicCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-
-          // Body
           const Text(
-            'تعتمد خوارزميات StockMind AI على المقاطعة اللحظية بين سجل العمليات اليومية ونقاط إعادة الطلب الديناميكية وتطبيق اختبارات الشذوذ الإحصائي (IQR & Z-Score).',
+            'يعتمد StockMind AI في هذه الشاشة على نتائج التحليل الحسابي وقواعد الفحص التي نفذها الباك إند، مثل مقارنة اتجاه المبيعات، وفحص أحدث أرصدة المنتجات، ومراجعة انتقالات المخزون واتساق القيم.',
             style: TextStyle(
               fontSize: 12,
               color: Color(0xFF495167),
-              height: 1.55,
+              height: 1.6,
             ),
           ),
           const SizedBox(height: 12),
-
-          // Observational Bounds Box
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFFEFF4FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Column(
+            child: const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.shield_outlined,
-                      size: 15,
-                      color: Color(0xFF005C55),
+                Icon(Icons.info_outline_rounded,
+                    size: 17, color: Color(0xFF005C55)),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'النتائج والتوصيات استرشادية. قد يتأثر التحليل بحقول أو حركات غير موجودة في الملف، لذلك نعرض الفحوصات غير المتاحة وحدود كل نتيجة بوضوح، ولا ننفذ عمليات شراء أو تعديل تلقائي.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF495167),
+                      height: 1.55,
                     ),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'الضمانة التفسيرية (Observational Bounds)',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0B1C30),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 5),
-                Text(
-                  'جميع التوصيات استرشادية مصممة لمساندة القرار الإداري ولا تنفذ أي عمليات شراء أو تعديل تسعير دون مصادقة المعتمد المخول في النظام.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF495167),
-                    height: 1.5,
                   ),
                 ),
               ],

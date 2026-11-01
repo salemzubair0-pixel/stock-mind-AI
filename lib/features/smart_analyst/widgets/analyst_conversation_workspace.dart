@@ -7,7 +7,6 @@ import 'analyst_message_cards.dart';
 class AnalystConversationWorkspace extends StatefulWidget {
   final List<AnalystChatMessage> messages;
   final String activeFileName;
-  final String fileStats;
   final bool isStreaming;
   final ValueChanged<String> onSendMessage;
   final VoidCallback? onChangeSource;
@@ -19,7 +18,6 @@ class AnalystConversationWorkspace extends StatefulWidget {
     super.key,
     required this.messages,
     required this.activeFileName,
-    this.fileStats = '(100 صف × 12 عمود)',
     this.isStreaming = false,
     required this.onSendMessage,
     this.onChangeSource,
@@ -45,6 +43,17 @@ class _AnalystConversationWorkspaceState
     super.dispose();
   }
 
+  void _keepConversationAtBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final distanceFromBottom = position.maxScrollExtent - position.pixels;
+      if (distanceFromBottom <= 160) {
+        _scrollController.jumpTo(position.maxScrollExtent);
+      }
+    });
+  }
+
   void _handleSend() {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
@@ -61,386 +70,6 @@ class _AnalystConversationWorkspaceState
         );
       }
     });
-  }
-
-  void _showChartModal(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Dialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Container(
-            width: 580,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(Icons.bar_chart_rounded,
-                            color: SmartAnalystTheme.primary),
-                        SizedBox(width: 8),
-                        Text(
-                          'المخطط البياني التفصيلي لتراجع المبيعات',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: SmartAnalystTheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.auto_graph_rounded,
-                            size: 48, color: SmartAnalystTheme.primary),
-                        SizedBox(height: 8),
-                        Text(
-                          'فارق الطلب الشهري: 2,540 -> 2,180 علبة (-14.2%)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: SmartAnalystTheme.onSurface,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'قيمة التراجع النقدي: 19,600 ر.س خلال 30 يومًا',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: SmartAnalystTheme.error,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SmartAnalystTheme.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: const Text('إغلاق'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showDataTableModal(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Dialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Container(
-            width: 620,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(Icons.table_view_rounded,
-                            color: SmartAnalystTheme.secondary),
-                        SizedBox(width: 8),
-                        Text(
-                          'جدول معاملات كريم الترطيب الليلي (سبتمبر)',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: SmartAnalystTheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Table(
-                    columnWidths: const {
-                      0: FlexColumnWidth(2),
-                      1: FlexColumnWidth(1.2),
-                      2: FlexColumnWidth(1.2),
-                      3: FlexColumnWidth(1.5),
-                    },
-                    children: const [
-                      TableRow(
-                        decoration: BoxDecoration(
-                          border: Border(
-                              bottom: BorderSide(
-                                  color: SmartAnalystTheme.outlineVariant)),
-                        ),
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('التاريخ',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('الكمية المباعة',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('سعر الوحدة',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('الإجمالي',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 11)),
-                          ),
-                        ],
-                      ),
-                      TableRow(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('2024-09-05',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('720 علبة',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child:
-                                Text('54 ر.س', style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('38,880 ر.س',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'monospace')),
-                          ),
-                        ],
-                      ),
-                      TableRow(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('2024-09-18',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('680 علبة',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child:
-                                Text('54 ر.س', style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('36,720 ر.س',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'monospace')),
-                          ),
-                        ],
-                      ),
-                      TableRow(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('2024-09-28',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('780 علبة',
-                                style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child:
-                                Text('54 ر.س', style: TextStyle(fontSize: 11)),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 6),
-                            child: Text('42,120 ر.س',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'monospace')),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SmartAnalystTheme.secondary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: const Text('إغلاق الجدول'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showSqlModal(BuildContext context, String? sql) {
-    final query = sql ??
-        '''SELECT 
-    product_name,
-    SUM(quantity_sold) as total_units,
-    SUM(quantity_sold * unit_price) as total_revenue
-FROM sales_transactions
-WHERE transaction_date BETWEEN '2024-09-01' AND '2024-09-30'
-  AND product_name = 'كريم الترطيب الليلي'
-GROUP BY product_name;''';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Dialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Container(
-            width: 580,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(Icons.code_rounded,
-                            color: SmartAnalystTheme.primary),
-                        SizedBox(width: 8),
-                        Text(
-                          'استعلام SQL التحليلي المطبق',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: SelectableText(
-                    query,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: Color(0xFF38BDF8),
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('تم نسخ استعلام SQL'),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                          backgroundColor: SmartAnalystTheme.primary,
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.copy, size: 16),
-                    label: const Text('نسخ الاستعلام'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SmartAnalystTheme.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildBannerTitleAndStatus() {
@@ -518,22 +147,16 @@ GROUP BY product_name;''';
                         color: SmartAnalystTheme.secondary,
                       ),
                     ),
-                    const Text(' • ',
-                        style: TextStyle(color: SmartAnalystTheme.outline)),
+                    const Text(
+                      ' • ',
+                      style: TextStyle(color: SmartAnalystTheme.outline),
+                    ),
                     Text(
                       widget.activeFileName,
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: SmartAnalystTheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      widget.fileStats,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        color: SmartAnalystTheme.outline,
                       ),
                     ),
                   ],
@@ -562,8 +185,11 @@ GROUP BY product_name;''';
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: const [
-                Icon(Icons.swap_horiz_rounded,
-                    size: 15, color: SmartAnalystTheme.primary),
+                Icon(
+                  Icons.swap_horiz_rounded,
+                  size: 15,
+                  color: SmartAnalystTheme.primary,
+                ),
                 SizedBox(width: 4),
                 Text(
                   'تغيير المصدر',
@@ -712,10 +338,9 @@ GROUP BY product_name;''';
                   );
                 } else {
                   return AiAnalyticalResponseCard(
+                    key: ValueKey(message.id),
                     message: message,
-                    onShowChart: () => _showChartModal(context),
-                    onShowDataTable: () => _showDataTableModal(context),
-                    onShowSql: () => _showSqlModal(context, message.sqlQuery),
+                    onTypingUpdate: _keepConversationAtBottom,
                   );
                 }
               } else {
@@ -825,6 +450,7 @@ GROUP BY product_name;''';
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.symmetric(vertical: 8),
                         ),
+                        enabled: !widget.isStreaming,
                         onSubmitted: (_) => _handleSend(),
                       ),
                     ),
@@ -838,12 +464,12 @@ GROUP BY product_name;''';
                           icon: const Icon(Icons.add_link_rounded, size: 20),
                           color: SmartAnalystTheme.onSurfaceVariant,
                           tooltip: 'إرفاق جدول إضافي',
-                          onPressed: widget.onChangeSource,
+                          onPressed: widget.isStreaming ? null : widget.onChangeSource,
                         ),
                         Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: _handleSend,
+                            onTap: widget.isStreaming ? null : _handleSend,
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -897,7 +523,7 @@ GROUP BY product_name;''';
                   ),
                   SizedBox(width: 6),
                   Text(
-                    'StockMind Quant v2.4',
+                    'StockMind AI',
                     style: TextStyle(
                       fontSize: 10,
                       fontFamily: 'monospace',

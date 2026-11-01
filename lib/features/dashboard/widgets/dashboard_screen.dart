@@ -238,6 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       result: widget.result,
       chartData: _chartData,
       backendDashboard: _backendDashboard,
+      backendAnalysis: _backendResult,
       backendFileName: _backendResult?.fileName ?? widget.file.name,
       activeNavId: _activeDesktopNav,
       onNavChanged: (newNavId) {

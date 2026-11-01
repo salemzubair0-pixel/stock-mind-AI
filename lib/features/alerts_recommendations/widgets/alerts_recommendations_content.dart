@@ -4,7 +4,6 @@ import 'alert_evidence_panel.dart';
 import 'alert_priority_card.dart';
 import 'alerts_filter_bar.dart';
 import 'alerts_header_banner.dart';
-import 'alerts_history_table.dart';
 import 'alerts_summary_kpi_cards.dart';
 import 'ai_analysis_logic_card.dart';
 import 'recommendation_card.dart';
@@ -12,18 +11,15 @@ import 'recommendation_card.dart';
 class AlertsRecommendationsContent extends StatefulWidget {
   final String fileName;
   final String analysisDate;
-  final VoidCallback? onExportPdf;
-  final VoidCallback? onExportExcel;
-  final VoidCallback? onExportCsv;
+  final Map<String, dynamic>? analysis;
+  // Kept for compatibility with the legacy mobile dashboard caller.
   final ValueChanged<String>? onNavigateToProduct;
 
   const AlertsRecommendationsContent({
     super.key,
-    this.fileName = 'sales_data.xlsx',
-    this.analysisDate = '30 يونيو 2024 • 11:45 ص',
-    this.onExportPdf,
-    this.onExportExcel,
-    this.onExportCsv,
+    this.fileName = 'ملف التحليل',
+    this.analysisDate = 'نتائج التحليل الحالية',
+    this.analysis,
     this.onNavigateToProduct,
   });
 
@@ -34,18 +30,24 @@ class AlertsRecommendationsContent extends StatefulWidget {
 
 class _AlertsRecommendationsContentState
     extends State<AlertsRecommendationsContent> {
-  late List<AlertItem> _alerts;
-  late List<RecommendationItem> _recommendations;
-  late List<AlertHistoryRecord> _historyRecords;
+  late AlertsDashboardData _dashboardData;
   AlertsFilterState _filterState = const AlertsFilterState();
-  String? _expandedEvidenceAlertId = 'ALERT-001'; // Default expanded for SKU-7720
+  String? _expandedEvidenceAlertId;
 
   @override
   void initState() {
     super.initState();
-    _alerts = AlertsMockData.getInitialAlerts();
-    _recommendations = AlertsMockData.getRecommendations();
-    _historyRecords = AlertsMockData.getHistoryRecords();
+    _dashboardData = AlertsDashboardData.fromAnalysis(widget.analysis);
+  }
+
+  @override
+  void didUpdateWidget(covariant AlertsRecommendationsContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.analysis != widget.analysis) {
+      _dashboardData = AlertsDashboardData.fromAnalysis(widget.analysis);
+      _filterState = const AlertsFilterState();
+      _expandedEvidenceAlertId = null;
+    }
   }
 
   void _showFeedback(String message) {
@@ -54,10 +56,7 @@ class _AlertsRecommendationsContentState
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            message,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          content: Text(message),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           backgroundColor: const Color(0xFF005C55),
@@ -66,218 +65,224 @@ class _AlertsRecommendationsContentState
   }
 
   void _markReviewed(AlertItem alert) {
-    setState(() {
-      alert.isReviewed = true;
-    });
-    _showFeedback('تم وضع علامة تمت المراجعة على: "${alert.title}"');
+    setState(() => alert.isReviewed = true);
+    _showFeedback('تمت مراجعة التنبيه في العرض الحالي فقط.');
   }
 
   void _dismissAlert(AlertItem alert) {
-    setState(() {
-      alert.isDismissed = true;
-    });
-    _showFeedback('تم تجاهل التنبيه: "${alert.title}"');
+    setState(() => alert.isDismissed = true);
+    _showFeedback('تم إخفاء التنبيه من العرض الحالي.');
   }
 
   List<AlertItem> get _filteredAlerts {
-    return _alerts.where((a) {
-      if (a.isDismissed && _filterState.selectedStatus != AlertStatus.dismissed) {
+    return _dashboardData.alerts.where((alert) {
+      if (alert.isDismissed &&
+          _filterState.selectedStatus != AlertStatus.dismissed) {
         return false;
       }
 
-      // Search query filter
-      if (_filterState.searchQuery.isNotEmpty) {
-        final query = _filterState.searchQuery.toLowerCase();
-        final matchesTitle = a.title.toLowerCase().contains(query);
-        final matchesDesc = a.description.toLowerCase().contains(query);
-        final matchesSku = a.sku?.toLowerCase().contains(query) ?? false;
-        final matchesProduct =
-            a.productName?.toLowerCase().contains(query) ?? false;
-        if (!matchesTitle && !matchesDesc && !matchesSku && !matchesProduct) {
-          return false;
-        }
+      final query = _filterState.searchQuery.trim().toLowerCase();
+      if (query.isNotEmpty) {
+        final searchable = <String>[
+          alert.title,
+          alert.description,
+          alert.categoryLabel,
+          ...alert.affectedProducts,
+        ].join(' ').toLowerCase();
+        if (!searchable.contains(query)) return false;
       }
 
-      // Category Filter
       if (_filterState.selectedCategory != AlertCategory.all &&
-          a.category != _filterState.selectedCategory) {
+          alert.category != _filterState.selectedCategory) {
         return false;
       }
 
-      // Severity Filter
       if (_filterState.selectedSeverity != null &&
-          a.severity != _filterState.selectedSeverity) {
+          alert.severity != _filterState.selectedSeverity) {
         return false;
       }
 
-      // Status Filter
-      if (_filterState.selectedStatus == AlertStatus.newAlert &&
-          (a.isReviewed || a.isDismissed)) {
-        return false;
-      } else if (_filterState.selectedStatus == AlertStatus.reviewed &&
-          !a.isReviewed) {
-        return false;
-      } else if (_filterState.selectedStatus == AlertStatus.dismissed &&
-          !a.isDismissed) {
-        return false;
+      switch (_filterState.selectedStatus) {
+        case AlertStatus.all:
+          break;
+        case AlertStatus.newAlert:
+          if (alert.isReviewed || alert.isDismissed) return false;
+          break;
+        case AlertStatus.reviewed:
+          if (!alert.isReviewed || alert.isDismissed) return false;
+          break;
+        case AlertStatus.dismissed:
+          if (!alert.isDismissed) return false;
+          break;
       }
 
       return true;
-    }).toList();
+    }).toList(growable: false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _filteredAlerts;
+    final filteredAlerts = _filteredAlerts;
+    final hasAnalysis = widget.analysis != null && widget.analysis!.isNotEmpty;
+    final unreviewedCount = _dashboardData.alerts
+        .where((alert) => !alert.isReviewed && !alert.isDismissed)
+        .length;
 
     return LayoutBuilder(
-      builder: (context, screenConstraints) {
-        final isMobile = screenConstraints.maxWidth < 600;
-        final hPadding = isMobile
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 600;
+        final horizontalPadding = isNarrow
             ? 12.0
-            : (screenConstraints.maxWidth < 1000 ? 16.0 : 24.0);
-        final vPadding = isMobile ? 14.0 : 24.0;
+            : (constraints.maxWidth < 1000 ? 16.0 : 24.0);
 
         return Material(
           type: MaterialType.transparency,
           child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: vPadding),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: isNarrow ? 14 : 24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          // 1. Header Context Banner
-          AlertsHeaderBanner(
-            fileName: widget.fileName,
-            analysisDate: widget.analysisDate,
-            onExportPdf: () {
-              widget.onExportPdf?.call();
-              _showFeedback('جاري تصدير تقرير التنبيهات بصيغة PDF...');
-            },
-            onExportCsv: () {
-              widget.onExportCsv?.call();
-              _showFeedback('جاري تنزيل سجل الملاحظات كملف CSV...');
-            },
+                AlertsHeaderBanner(
+                  fileName: widget.fileName,
+                  analysisDate: widget.analysisDate,
+                  hasAnalysis: hasAnalysis,
+                ),
+                const SizedBox(height: 20),
+                if (!hasAnalysis)
+                  _buildNoAnalysisState()
+                else ...[
+                  AlertsSummaryKpiCards(
+                    totalAlerts: _dashboardData.alerts.length,
+                    needReviewCount: unreviewedCount,
+                    opportunitiesCount: _dashboardData.recommendations.length,
+                    dataQualityCount: _dashboardData.dataQualityFindingTypes,
+                    impactedProductsCount: _dashboardData.impactedProductsCount,
+                  ),
+                  const SizedBox(height: 20),
+                  AlertsFilterBar(
+                    filterState: _filterState,
+                    onFilterChanged: (newState) {
+                      setState(() => _filterState = newState);
+                    },
+                    onReset: () {
+                      setState(() => _filterState = const AlertsFilterState());
+                      _showFeedback('تمت إعادة ضبط فلاتر التنبيهات.');
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  LayoutBuilder(
+                    builder: (context, contentConstraints) {
+                      final isWide = contentConstraints.maxWidth >= 1050;
+                      if (isWide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 7,
+                              child: _buildAlertsColumn(filteredAlerts),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 5,
+                              child: _buildRecommendationsColumn(),
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildAlertsColumn(filteredAlerts),
+                          const SizedBox(height: 28),
+                          _buildRecommendationsColumn(),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  _buildDataChecksSection(),
+                  const SizedBox(height: 20),
+                  const AiAnalysisLogicCard(),
+                ],
+                const SizedBox(height: 28),
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
+        );
+      },
+    );
+  }
 
-          // 2. Summary KPI Cards (5 balanced cards)
-          AlertsSummaryKpiCards(
-            totalAlerts: _alerts.length + 4, // 8 total
-            needReviewCount: _alerts.where((a) => !a.isReviewed).length,
-            opportunitiesCount: 3,
-            dataQualityCount: 2,
-            impactedProductsCount: 14,
+  Widget _buildNoAnalysisState() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE5EEFF)),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.analytics_outlined, size: 42, color: Color(0xFF64748B)),
+          SizedBox(height: 12),
+          Text(
+            'لا توجد نتائج تحليل لعرضها',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF0B1C30),
+            ),
           ),
-          const SizedBox(height: 20),
-
-          // 3. Search & Filter Bar
-          AlertsFilterBar(
-            filterState: _filterState,
-            onFilterChanged: (newState) {
-              setState(() => _filterState = newState);
-            },
-            onReset: () {
-              setState(() => _filterState = const AlertsFilterState());
-              _showFeedback('تمت إعادة ضبط فلاتر البحث.');
-            },
+          SizedBox(height: 6),
+          Text(
+            'ارجع إلى لوحة التحليل وافتح هذه الشاشة بعد اكتمال تحليل الملف.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.5),
           ),
-          const SizedBox(height: 24),
-
-          // 4. Main Two-Column Layout (7 cols alerts / 5 cols recommendations)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 1050;
-
-              if (isWide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Alerts & Evidence Column (7 cols ratio = ~58%)
-                    Expanded(
-                      flex: 7,
-                      child: _buildAlertsColumn(filtered),
-                    ),
-                    const SizedBox(width: 24),
-
-                    // AI Recommendations Column (5 cols ratio = ~42%)
-                    Expanded(
-                      flex: 5,
-                      child: _buildRecommendationsColumn(),
-                    ),
-                  ],
-                );
-              } else {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildAlertsColumn(filtered),
-                    const SizedBox(height: 28),
-                    _buildRecommendationsColumn(),
-                  ],
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 28),
-
-          // 5. Historical Activity Table
-          AlertsHistoryTable(
-            records: _historyRecords,
-            onFilterHistory: () =>
-                _showFeedback('تصفية السجل التاريخي للتنبيهات.'),
-            onExportArchive: () =>
-                _showFeedback('جاري تصدير أرشيف التنبيهات السابقة...'),
-          ),
-          const SizedBox(height: 32),
         ],
       ),
-    ),
-  );
-},
-);
+    );
   }
 
   Widget _buildAlertsColumn(List<AlertItem> alertsList) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Column Header
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
+            const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
-                    'التنبيهات الأهم والأدلة',
+                    'التنبيهات والأدلة',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF0B1C30),
-                      letterSpacing: -0.3,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'ملاحظات تستحق الانتباه الفوري بناءً على تدقيق العمليات المسجلة',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF64748B),
-                    ),
+                    'نتائج فعلية لقواعد الفحص المطبقة على الملف الحالي',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFDCE9FF),
+                color: const Color(0xFFEFF4FF),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                'عرض ${alertsList.length} من أصل 8',
+                '${alertsList.length} نتيجة',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -288,39 +293,11 @@ class _AlertsRecommendationsContentState
           ],
         ),
         const SizedBox(height: 16),
-
         if (alertsList.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(36),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE5EEFF)),
-            ),
-            child: Column(
-              children: const [
-                Icon(
-                  Icons.search_off_rounded,
-                  size: 44,
-                  color: Color(0xFF94A3B8),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'لا توجد تنبيهات مطابقة لخيارات الفلترة الحالية',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF475569),
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'جرّب تغيير كلمات البحث أو إعادة تعيين الفلاتر.',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                ),
-              ],
-            ),
+          _buildEmptyListState(
+            icon: Icons.check_circle_outline_rounded,
+            title: 'لا توجد تنبيهات مطابقة',
+            message: 'لم تظهر نتائج ضمن خيارات البحث والفلترة الحالية.',
           )
         else
           for (final alert in alertsList) ...[
@@ -335,28 +312,13 @@ class _AlertsRecommendationsContentState
               },
               onMarkReviewed: () => _markReviewed(alert),
               onDismiss: () => _dismissAlert(alert),
-              onGoToProduct: () {
-                widget.onNavigateToProduct?.call(alert.sku ?? alert.title);
-                _showFeedback('الانتقال إلى بطاقة المنتج: ${alert.productName ?? alert.sku}');
-              },
-              onCustomAction: () {
-                if (alert.id == 'ALERT-002') {
-                  _showFeedback('تم فتح طلب توريد عاجل للأصناف الحرجة.');
-                } else if (alert.id == 'ALERT-003') {
-                  _showFeedback('جاري فحص قيود الحركات والمطابقة المحاسبية...');
-                } else if (alert.id == 'ALERT-004') {
-                  _showFeedback('عرض قائمة الـ 28 منتجاً القيادية.');
-                }
-              },
             ),
-
-            // If evidence is expanded for this alert, render it directly below!
-            if (_expandedEvidenceAlertId == alert.id && alert.evidence != null) ...[
-              const SizedBox(height: 14),
+            if (_expandedEvidenceAlertId == alert.id) ...[
+              const SizedBox(height: 12),
               AlertEvidencePanel(
-                title: 'لوحة تفاصيل الدليل التحليلي الموسع',
-                subtitle: 'فحص عميق: تنبيه ${alert.title}',
-                evidence: alert.evidence!,
+                title: 'تفاصيل نتيجة الفحص',
+                subtitle: alert.title,
+                evidence: alert.evidence,
                 onClose: () => setState(() => _expandedEvidenceAlertId = null),
               ),
             ],
@@ -370,38 +332,193 @@ class _AlertsRecommendationsContentState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Column Header
         const Text(
-          'التوصيات الذكية',
+          'التوصيات المبنية على التحليل',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: Color(0xFF0B1C30),
-            letterSpacing: -0.3,
           ),
         ),
         const SizedBox(height: 3),
         const Text(
-          'اقتراحات إجرائية مبنية على تقاطع المبيعات وأرصدة المخزون',
-          style: TextStyle(
-            fontSize: 12,
-            color: Color(0xFF64748B),
-          ),
+          'اقتراحات استرشادية مرتبطة بالقيم المحسوبة في الملف',
+          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 16),
-
-        // Recommendation Cards
-        for (final rec in _recommendations) ...[
-          RecommendationCard(
-            item: rec,
-            onAction: () => _showFeedback('تم تفعيل إجراء: "${rec.title}"'),
-          ),
-          const SizedBox(height: 14),
-        ],
-
-        // AI Logic Explanation Card
-        const AiAnalysisLogicCard(),
+        if (_dashboardData.recommendations.isEmpty)
+          _buildEmptyListState(
+            icon: Icons.lightbulb_outline_rounded,
+            title: 'لا توجد توصيات محددة',
+            message: 'لم تتحقق حاليًا شروط أي قاعدة توصية متاحة.',
+          )
+        else
+          for (final recommendation in _dashboardData.recommendations) ...[
+            RecommendationCard(item: recommendation),
+            const SizedBox(height: 14),
+          ],
       ],
+    );
+  }
+
+  Widget _buildDataChecksSection() {
+    final unavailable = _dashboardData.unavailableChecks;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE5EEFF)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.025),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.fact_check_outlined, color: Color(0xFF005C55), size: 21),
+              SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'مراجعة جودة البيانات واكتمال الفحوصات',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0B1C30),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _dashboardData.qualityInterpretation,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.55,
+              color: Color(0xFF495167),
+            ),
+          ),
+          if (unavailable.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.info_outline_rounded,
+                    size: 17, color: Color(0xFF8A5200)),
+                const SizedBox(width: 7),
+                Text(
+                  'فحوصات لم تتوفر بيانات كافية لتنفيذها (${unavailable.length})',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF704000),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final check in unavailable) ...[
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8EA),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFF4E2BD)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      check.name,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF49320D),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      check.reason,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        height: 1.5,
+                        color: Color(0xFF704000),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ] else if (_dashboardData.hasConsistencyChecksInfo) ...[
+            const SizedBox(height: 8),
+            const Row(
+              children: [
+                Icon(Icons.check_circle_outline,
+                    size: 16, color: Color(0xFF006C49)),
+                SizedBox(width: 6),
+                Text(
+                  'كل فحوصات الاتساق المعلنة قابلة للتنفيذ.',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xFF006C49)),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            const Text(
+              'لم يرسل التحليل معلومات كافية عن توفر فحوصات الاتساق.',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyListState({
+    required IconData icon,
+    required String title,
+    required String message,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5EEFF)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 34, color: const Color(0xFF64748B)),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF0B1C30),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFF64748B),
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

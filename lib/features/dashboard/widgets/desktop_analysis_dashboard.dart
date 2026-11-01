@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/analysis_result_model.dart';
+import '../../../core/models/backend_analysis_result.dart';
 import '../../analysis/models/dashboard_chart_data.dart';
 import '../../analysis/widgets/stockmind_logo_icon.dart';
 import 'charts/backend_chart_spec.dart';
@@ -14,6 +15,7 @@ class DesktopAnalysisDashboard extends StatefulWidget {
   final AnalysisResultModel? result;
   final DashboardChartData? chartData;
   final BackendDashboardData? backendDashboard;
+  final BackendAnalysisResult? backendAnalysis;
   final String? backendFileName;
   final String activeNavId;
   final ValueChanged<String>? onNavChanged;
@@ -31,6 +33,7 @@ class DesktopAnalysisDashboard extends StatefulWidget {
     this.result,
     this.chartData,
     this.backendDashboard,
+    this.backendAnalysis,
     this.backendFileName,
     this.activeNavId = 'analytics-dashboard',
     this.onNavChanged,
@@ -251,15 +254,16 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
                           )
                         : _currentNavId == 'alerts-recommendations'
                             ? AlertsRecommendationsContent(
-                                fileName: widget.backendFileName ?? 'sales_data.xlsx',
-                                onNavigateToProduct: (sku) =>
-                                    _handleNavSelection('products-categories'),
+                                fileName: widget.backendFileName ?? 'ملف التحليل',
+                                analysis: widget.backendAnalysis?.analysis,
                               )
                             : (_currentNavId == 'ai-market-analyst' ||
                                     _currentNavId == 'smart-analyst')
                                 ? SmartAnalystContent(
                                     fileName: widget.backendFileName ??
-                                        'مبيعات_سبتمبر.xlsx',
+                                        'ملف التحليل',
+                                    fileId: widget.backendAnalysis?.fileId,
+                                    analysisResult: widget.backendAnalysis,
                                     onBackToDashboard: () =>
                                         _handleNavSelection(
                                             'analytics-dashboard'),

@@ -7,8 +7,6 @@ class AlertPriorityCard extends StatelessWidget {
   final VoidCallback onToggleEvidence;
   final VoidCallback onMarkReviewed;
   final VoidCallback onDismiss;
-  final VoidCallback onGoToProduct;
-  final VoidCallback? onCustomAction;
 
   const AlertPriorityCard({
     super.key,
@@ -17,470 +15,222 @@ class AlertPriorityCard extends StatelessWidget {
     required this.onToggleEvidence,
     required this.onMarkReviewed,
     required this.onDismiss,
-    required this.onGoToProduct,
-    this.onCustomAction,
   });
 
-  Widget _buildSeverityPill(AlertSeverity severity) {
+  Widget _buildPill(String text, Color background, Color foreground) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: severity.containerColor,
+        color: background,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        severity.label,
+        text,
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.bold,
-          color: severity.onContainerColor,
+          color: foreground,
         ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryPill(String categoryLabel) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF4FF),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        categoryLabel,
-        style: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w500,
-          color: Color(0xFF495167),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomBadge(String badgeText) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: badgeText == 'جديد'
-            ? const Color(0xFF6CF8BB).withValues(alpha: 0.35)
-            : const Color(0xFFDCE9FF),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        badgeText,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: badgeText == 'جديد'
-              ? const Color(0xFF00714D)
-              : const Color(0xFF0B1C30),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReviewedBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE5EEFF),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.check_rounded, size: 12, color: Color(0xFF006C49)),
-          SizedBox(width: 3),
-          Text(
-            'تمت المراجعة',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF006C49),
-            ),
-          ),
-        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isReviewed = alert.isReviewed;
+    final severity = alert.severity;
+    final isNarrow = MediaQuery.sizeOf(context).width < 650;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 520;
-        final cardPadding = isNarrow
-            ? const EdgeInsets.all(14)
-            : const EdgeInsets.all(20);
-        final iconBoxSize = isNarrow ? 38.0 : 44.0;
-        final iconSize = isNarrow ? 20.0 : 22.0;
-        final spacing = isNarrow ? 10.0 : 16.0;
-
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: alert.severity == AlertSeverity.high && !isReviewed
-                  ? const Color(0xFFFFDAD6)
-                  : const Color(0xFFE5EEFF),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.025),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+    return Container(
+      padding: EdgeInsets.all(isNarrow ? 14 : 19),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: severity == AlertSeverity.high && !alert.isReviewed
+              ? const Color(0xFFFFDAD6)
+              : const Color(0xFFE5EEFF),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.025),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
-          child: Padding(
-            padding: cardPadding,
-            child: Row(
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: isNarrow ? 38 : 44,
+            height: isNarrow ? 38 : 44,
+            decoration: BoxDecoration(
+              color: severity.containerColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              alert.icon,
+              size: isNarrow ? 20 : 22,
+              color: severity.primaryColor,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Leading Icon
-                Container(
-                  width: iconBoxSize,
-                  height: iconBoxSize,
-                  decoration: BoxDecoration(
-                    color: alert.severity.containerColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    alert.icon,
-                    size: iconSize,
-                    color: alert.severity.primaryColor,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _buildPill(
+                      severity.label,
+                      severity.containerColor,
+                      severity.onContainerColor,
+                    ),
+                    _buildPill(
+                      alert.categoryLabel,
+                      const Color(0xFFEFF4FF),
+                      const Color(0xFF495167),
+                    ),
+                    if (alert.affectedCount > 0)
+                      _buildPill(
+                        '${alert.affectedCount} ${alert.affectedCountLabel}',
+                        const Color(0xFFF1F5F9),
+                        const Color(0xFF475569),
+                      ),
+                    if (alert.isReviewed)
+                      _buildPill(
+                        'تمت المراجعة',
+                        const Color(0xFFD4F8E8),
+                        const Color(0xFF006C49),
+                      ),
+                    if (alert.isDismissed)
+                      _buildPill(
+                        'تم التجاهل في العرض الحالي',
+                        const Color(0xFFE5EEFF),
+                        const Color(0xFF495167),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  alert.title,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0B1C30),
+                    height: 1.35,
                   ),
                 ),
-                SizedBox(width: spacing),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Top Tags & Time
-                      if (isNarrow) ...[
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 5,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _buildSeverityPill(alert.severity),
-                            _buildCategoryPill(alert.categoryLabel),
-                            if (alert.badgeText != null)
-                              _buildCustomBadge(alert.badgeText!),
-                            if (isReviewed) _buildReviewedBadge(),
-                            Text(
-                              alert.timeAgo,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF6E7977),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ] else ...[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  _buildSeverityPill(alert.severity),
-                                  _buildCategoryPill(alert.categoryLabel),
-                                  if (alert.badgeText != null)
-                                    _buildCustomBadge(alert.badgeText!),
-                                  if (isReviewed) _buildReviewedBadge(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              alert.timeAgo,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF6E7977),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-
-                  // Title
-                  Text(
-                    alert.title,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0B1C30),
-                      height: 1.3,
-                    ),
+                const SizedBox(height: 6),
+                Text(
+                  alert.description,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF495167),
+                    height: 1.55,
                   ),
-                  const SizedBox(height: 6),
-
-                  // Description
+                ),
+                if (alert.affectedProducts.isNotEmpty) ...[
+                  const SizedBox(height: 8),
                   Text(
-                    alert.description,
+                    alert.type == 'stock_consistency'
+                        ? 'أمثلة المنتجات: ${alert.affectedProducts.take(4).join("، ")}'
+                        : alert.affectedProducts.take(4).join("، ") +
+                            (alert.affectedCount > 4
+                                ? '، و${alert.affectedCount - 4} منتجات أخرى'
+                                : ''),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFF495167),
-                      height: 1.55,
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                      height: 1.45,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Action Buttons Row
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      // View Evidence toggle button
-                      if (alert.evidence != null)
-                        ElevatedButton.icon(
-                          onPressed: onToggleEvidence,
-                          icon: Icon(
-                            isEvidenceExpanded
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 15,
-                            color: Colors.white,
-                          ),
-                          label: Text(
-                            isEvidenceExpanded
-                                ? 'إخفاء التفاصيل والأدلة'
-                                : 'عرض التفاصيل والأدلة',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF005C55),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-
-                      // Mark Reviewed Button
-                      if (!isReviewed)
-                        OutlinedButton.icon(
-                          onPressed: onMarkReviewed,
-                          icon: const Icon(
-                            Icons.check_circle_outline_rounded,
-                            size: 15,
-                            color: Color(0xFF0B1C30),
-                          ),
-                          label: const Text(
-                            'وضع علامة تمت المراجعة',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0B1C30),
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEFF4FF),
-                            side: const BorderSide(color: Color(0xFFDCE9FF)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-
-                      // Go to Product Card link button
-                      if (alert.productName != null || alert.sku != null)
-                        TextButton(
-                          onPressed: onGoToProduct,
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'الانتقال لبطاقة المنتج',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF005C55),
-                                  ),
-                                ),
-                                SizedBox(width: 4),
-                                Icon(
-                                  Icons.arrow_back_rounded,
-                                  size: 15,
-                                  color: Color(0xFF005C55),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                      // Custom action (e.g. طلب توريد عاجل or فحص قيود الحركات)
-                      if (onCustomAction != null && alert.id == 'ALERT-002')
-                        ElevatedButton.icon(
-                          onPressed: onCustomAction,
-                          icon: const Icon(
-                            Icons.add_shopping_cart_rounded,
-                            size: 15,
-                            color: Colors.white,
-                          ),
-                          label: const Text(
-                            'طلب توريد عاجل',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF005C55),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-
-                      if (alert.id == 'ALERT-002')
-                        OutlinedButton.icon(
-                          onPressed: onCustomAction,
-                          icon: const Icon(
-                            Icons.list_alt_rounded,
-                            size: 15,
-                            color: Color(0xFF0B1C30),
-                          ),
-                          label: const Text(
-                            'عرض قائمة الـ 6 أصناف',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0B1C30),
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEFF4FF),
-                            side: const BorderSide(color: Color(0xFFDCE9FF)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-
-                      if (alert.id == 'ALERT-003') ...[
-                        OutlinedButton.icon(
-                          onPressed: onCustomAction,
-                          icon: const Icon(
-                            Icons.sync_alt_rounded,
-                            size: 15,
-                            color: Color(0xFF0B1C30),
-                          ),
-                          label: const Text(
-                            'فحص قيود الحركات',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0B1C30),
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEFF4FF),
-                            side: const BorderSide(color: Color(0xFFDCE9FF)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: onDismiss,
-                          child: const Text(
-                            'تجاهل هذا التقرير',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF6E7977),
-                            ),
-                          ),
-                        ),
-                      ],
-
-                      if (alert.id == 'ALERT-004')
-                        OutlinedButton.icon(
-                          onPressed: onCustomAction,
-                          icon: const Icon(
-                            Icons.insights_rounded,
-                            size: 15,
-                            color: Color(0xFF0B1C30),
-                          ),
-                          label: const Text(
-                            'استعراض المنتجات القيادية (قائمة الـ 28)',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0B1C30),
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEFF4FF),
-                            side: const BorderSide(color: Color(0xFFDCE9FF)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                    ],
                   ),
                 ],
-              ),
+                const SizedBox(height: 13),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: onToggleEvidence,
+                      icon: Icon(
+                        isEvidenceExpanded
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 15,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        isEvidenceExpanded ? 'إخفاء الأدلة' : 'عرض الأدلة والتفاصيل',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF005C55),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    if (!alert.isReviewed && !alert.isDismissed)
+                      OutlinedButton.icon(
+                        onPressed: onMarkReviewed,
+                        icon: const Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 15,
+                          color: Color(0xFF0B1C30),
+                        ),
+                        label: const Text(
+                          'تمت المراجعة',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0B1C30),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEFF4FF),
+                          side: const BorderSide(color: Color(0xFFDCE9FF)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    if (!alert.isDismissed)
+                      TextButton(
+                        onPressed: onDismiss,
+                        child: const Text(
+                          'إخفاء من العرض الحالي',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
-  },
-);
-}
+  }
 }

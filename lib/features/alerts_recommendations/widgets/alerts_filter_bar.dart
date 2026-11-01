@@ -18,7 +18,7 @@ class AlertsFilterBar extends StatefulWidget {
 }
 
 class _AlertsFilterBarState extends State<AlertsFilterBar> {
-  late TextEditingController _searchController;
+  late final TextEditingController _searchController;
   late AlertsFilterState _currentState;
 
   @override
@@ -53,9 +53,7 @@ class _AlertsFilterBarState extends State<AlertsFilterBar> {
 
   void _resetFilter() {
     _searchController.clear();
-    setState(() {
-      _currentState = const AlertsFilterState();
-    });
+    setState(() => _currentState = const AlertsFilterState());
     widget.onReset();
   }
 
@@ -66,246 +64,189 @@ class _AlertsFilterBarState extends State<AlertsFilterBar> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5EEFF), width: 1),
+        border: Border.all(color: const Color(0xFFE5EEFF)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 10,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Search Field
-              Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF4FF),
-                  borderRadius: BorderRadius.circular(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8F9FF),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: const Color(0xFFE5EEFF)),
+            ),
+            child: TextField(
+              controller: _searchController,
+              onSubmitted: (_) => _applyFilter(),
+              style: const TextStyle(fontSize: 12),
+              decoration: InputDecoration(
+                hintText: 'ابحث بعنوان التنبيه أو المنتج أو الرمز...',
+                hintStyle: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF6E7977),
                 ),
-                child: TextField(
-                  controller: _searchController,
-                  onSubmitted: (_) => _applyFilter(),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF0B1C30),
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'ابحث عن تنبيه محدد، رقم SKU، أو اسم منتج...',
-                    hintStyle: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF6E7977),
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: Color(0xFF6E7977),
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 16),
-                            onPressed: () {
-                              _searchController.clear();
-                              _applyFilter();
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  size: 19,
+                  color: Color(0xFF6E7977),
+                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'مسح البحث',
+                        icon: const Icon(Icons.clear_rounded, size: 16),
+                        onPressed: () {
+                          _searchController.clear();
+                          _applyFilter();
+                          setState(() {});
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // Filter Dropdowns Row
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // Category Dropdown
-                  _buildDropdown<AlertCategory>(
-                    value: _currentState.selectedCategory,
-                    items: const [
-                      DropdownMenuItem(
-                        value: AlertCategory.all,
-                        child: Text('نوع التنبيه: الكل'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertCategory.sales,
-                        child: Text('المبيعات والإيرادات'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertCategory.inventory,
-                        child: Text('المخزون ونقاط الطلب'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertCategory.products,
-                        child: Text('المنتجات والكتالوج'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertCategory.dataQuality,
-                        child: Text('جودة وتوافق البيانات'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertCategory.unusualPatterns,
-                        child: Text('الأنماط غير المعتادة'),
-                      ),
-                    ],
-                    onChanged: (cat) {
-                      if (cat != null) {
-                        setState(() => _currentState =
-                            _currentState.copyWith(selectedCategory: cat));
-                      }
-                    },
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildDropdown<AlertCategory>(
+                value: _currentState.selectedCategory,
+                items: const [
+                  DropdownMenuItem(
+                    value: AlertCategory.all,
+                    child: Text('كل أنواع التنبيهات'),
                   ),
-
-                  // Severity Dropdown
-                  _buildDropdown<AlertSeverity?>(
-                    value: _currentState.selectedSeverity,
-                    items: const [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text('مستوى الأهمية: الكل'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertSeverity.high,
-                        child: Text('مرتفع (حرِج)'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertSeverity.medium,
-                        child: Text('متوسط'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertSeverity.low,
-                        child: Text('منخفض'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertSeverity.info,
-                        child: Text('معلوماتي'),
-                      ),
-                    ],
-                    onChanged: (sev) {
-                      setState(() {
-                        _currentState = sev == null
-                            ? _currentState.copyWith(clearSeverity: true)
-                            : _currentState.copyWith(selectedSeverity: sev);
-                      });
-                    },
+                  DropdownMenuItem(
+                    value: AlertCategory.sales,
+                    child: Text('المبيعات'),
                   ),
-
-                  // Status Dropdown
-                  _buildDropdown<AlertStatus>(
-                    value: _currentState.selectedStatus,
-                    items: const [
-                      DropdownMenuItem(
-                        value: AlertStatus.all,
-                        child: Text('الحالة: الكل'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertStatus.newAlert,
-                        child: Text('جديد (غير مقروء)'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertStatus.reviewed,
-                        child: Text('تمت المراجعة'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertStatus.dismissed,
-                        child: Text('تم التجاهل'),
-                      ),
-                    ],
-                    onChanged: (st) {
-                      if (st != null) {
-                        setState(() => _currentState =
-                            _currentState.copyWith(selectedStatus: st));
-                      }
-                    },
+                  DropdownMenuItem(
+                    value: AlertCategory.inventory,
+                    child: Text('المخزون'),
                   ),
-
-                  // Date Period Dropdown
-                  _buildDropdown<String>(
-                    value: _currentState.selectedPeriod,
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'آخر 30 يوماً',
-                        child: Text('الفترة: آخر 30 يوماً'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'آخر 7 أيام',
-                        child: Text('الفترة: آخر 7 أيام'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'نطاق مخصص...',
-                        child: Text('الفترة: نطاق مخصص...'),
-                      ),
-                    ],
-                    onChanged: (period) {
-                      if (period != null) {
-                        setState(() => _currentState =
-                            _currentState.copyWith(selectedPeriod: period));
-                      }
-                    },
-                  ),
-
-                  // Buttons
-                  ElevatedButton(
-                    onPressed: _applyFilter,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF005C55),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 11,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'تطبيق الفلاتر',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  TextButton(
-                    onPressed: _resetFilter,
-                    style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFFEFF4FF),
-                      foregroundColor: const Color(0xFF0B1C30),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'إعادة التعيين',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  DropdownMenuItem(
+                    value: AlertCategory.dataQuality,
+                    child: Text('جودة البيانات والمطابقة'),
                   ),
                 ],
+                onChanged: (category) {
+                  if (category == null) return;
+                  setState(() => _currentState =
+                      _currentState.copyWith(selectedCategory: category));
+                  _applyFilter();
+                },
+              ),
+              _buildDropdown<AlertSeverity?>(
+                value: _currentState.selectedSeverity,
+                items: const [
+                  DropdownMenuItem(
+                    value: null,
+                    child: Text('كل مستويات الأهمية'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertSeverity.high,
+                    child: Text('مرتفع'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertSeverity.medium,
+                    child: Text('متوسط'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertSeverity.info,
+                    child: Text('معلوماتي'),
+                  ),
+                ],
+                onChanged: (severity) {
+                  setState(() {
+                    _currentState = severity == null
+                        ? _currentState.copyWith(clearSeverity: true)
+                        : _currentState.copyWith(selectedSeverity: severity);
+                  });
+                  _applyFilter();
+                },
+              ),
+              _buildDropdown<AlertStatus>(
+                value: _currentState.selectedStatus,
+                items: const [
+                  DropdownMenuItem(
+                    value: AlertStatus.all,
+                    child: Text('كل الحالات'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertStatus.newAlert,
+                    child: Text('لم تتم المراجعة'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertStatus.reviewed,
+                    child: Text('تمت المراجعة'),
+                  ),
+                  DropdownMenuItem(
+                    value: AlertStatus.dismissed,
+                    child: Text('تم التجاهل في العرض الحالي'),
+                  ),
+                ],
+                onChanged: (status) {
+                  if (status == null) return;
+                  setState(() => _currentState =
+                      _currentState.copyWith(selectedStatus: status));
+                  _applyFilter();
+                },
+              ),
+              ElevatedButton(
+                onPressed: _applyFilter,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF005C55),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'تطبيق البحث',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+              TextButton(
+                onPressed: _resetFilter,
+                style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF4FF),
+                  foregroundColor: const Color(0xFF0B1C30),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'إعادة التعيين',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -337,7 +278,6 @@ class _AlertsFilterBarState extends State<AlertsFilterBar> {
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
             color: Color(0xFF0B1C30),
-            fontFamily: 'Inter',
           ),
           dropdownColor: Colors.white,
           borderRadius: BorderRadius.circular(12),

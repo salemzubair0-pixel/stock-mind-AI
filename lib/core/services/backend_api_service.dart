@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/backend_analysis_result.dart';
+import '../models/backend_chat_response.dart';
 
 class BackendUploadData {
   final String fileId;
@@ -91,7 +92,7 @@ class BackendApiService {
   static String? _customBaseUrl;
 
   /// Default live backend URL hosted on Render
-  static const String liveBackendUrl = 'https://stockmind-2xhe.onrender.com';
+  static const String liveBackendUrl = 'http://127.0.0.1:8000/';
 
   /// Returns live Render URL by default across all platforms (Android, Web, iOS, Desktop)
   static String get defaultBaseUrl => liveBackendUrl;
@@ -276,6 +277,62 @@ class BackendApiService {
           decoded['message'] ?? 'فشل تحليل الذكاء الاصطناعي في الباك إند';
       throw Exception(errorMsg);
     }
+  }
+
+  /// Send a question about the currently analyzed file. The backend keeps
+  /// temporary conversation memory scoped to this file + conversation ID.
+  static Future<BackendChatResponse> sendChatMessage({
+    required String fileId,
+    required String conversationId,
+    required String message,
+    double conservatism = 0.7,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/upload/$fileId/chat/');
+    http.Response response;
+
+    try {
+      response = await http
+          .post(
+            uri,
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json; charset=utf-8',
+            },
+            body: jsonEncode({
+              'conversation_id': conversationId,
+              'message': message,
+              'conservatism': conservatism.clamp(0.0, 1.0),
+            }),
+          )
+          .timeout(const Duration(seconds: 960));
+    } on TimeoutException {
+      throw Exception('استغرق المحلل وقتًا أطول من المتوقع. حاول إرسال السؤال مرة أخرى.');
+    } catch (e) {
+      throw Exception('تعذر الاتصال بخدمة المحادثة: $e');
+    }
+
+    Map<String, dynamic> decoded = {};
+    try {
+      final value = jsonDecode(utf8.decode(response.bodyBytes));
+      if (value is Map) {
+        decoded = Map<String, dynamic>.from(value);
+      }
+    } catch (_) {
+      // Do not display an unstructured server response as an AI answer.
+    }
+
+    if (response.statusCode == 200 && decoded['status'] == 'success') {
+      final data = decoded['data'];
+      if (data is! Map) {
+        throw Exception('استجابة المحلل لا تحتوي على بيانات إجابة صالحة.');
+      }
+      return BackendChatResponse.fromJson(Map<String, dynamic>.from(data));
+    }
+
+    final messageText = decoded['message'] ??
+        decoded['error'] ??
+        'تعذر إكمال المحادثة. رمز الخادم: ${response.statusCode}';
+    throw Exception(messageText.toString());
   }
 
   /// Get file status: GET /api/upload/<uuid:file_id>/status/

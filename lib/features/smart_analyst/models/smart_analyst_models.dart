@@ -113,6 +113,25 @@ class AnalystMetadataTrace {
   });
 }
 
+/// A verified fact from the current file, displayed as a supporting evidence card.
+class AnalystEvidenceItem {
+  final String id;
+  final String label;
+  final String value;
+  final String unit;
+  final String source;
+  final String detail;
+
+  const AnalystEvidenceItem({
+    required this.id,
+    required this.label,
+    required this.value,
+    this.unit = '',
+    this.source = '',
+    this.detail = '',
+  });
+}
+
 /// Complete chat message entity.
 class AnalystChatMessage {
   final String id;
@@ -120,6 +139,9 @@ class AnalystChatMessage {
   final String senderName;
   final String timestamp;
   final String text;
+  final String? answerTitle;
+  final String? answerStatus;
+  final List<AnalystEvidenceItem> evidenceItems;
   final String? trustNotice;
   final List<AnalystSuggestedQuestion>? suggestedQuestions;
   final EvidenceComparison? evidenceComparison;
@@ -128,6 +150,7 @@ class AnalystChatMessage {
   final AnalystMetadataTrace? metadataTrace;
   final String? sqlQuery;
   final bool isStreaming;
+  final bool animateTyping;
   final bool? isHelpful;
 
   const AnalystChatMessage({
@@ -136,6 +159,9 @@ class AnalystChatMessage {
     required this.senderName,
     required this.timestamp,
     required this.text,
+    this.answerTitle,
+    this.answerStatus,
+    this.evidenceItems = const <AnalystEvidenceItem>[],
     this.trustNotice,
     this.suggestedQuestions,
     this.evidenceComparison,
@@ -144,6 +170,7 @@ class AnalystChatMessage {
     this.metadataTrace,
     this.sqlQuery,
     this.isStreaming = false,
+    this.animateTyping = false,
     this.isHelpful,
   });
 
@@ -153,6 +180,9 @@ class AnalystChatMessage {
     String? senderName,
     String? timestamp,
     String? text,
+    String? answerTitle,
+    String? answerStatus,
+    List<AnalystEvidenceItem>? evidenceItems,
     String? trustNotice,
     List<AnalystSuggestedQuestion>? suggestedQuestions,
     EvidenceComparison? evidenceComparison,
@@ -161,6 +191,7 @@ class AnalystChatMessage {
     AnalystMetadataTrace? metadataTrace,
     String? sqlQuery,
     bool? isStreaming,
+    bool? animateTyping,
     bool? isHelpful,
   }) {
     return AnalystChatMessage(
@@ -169,6 +200,9 @@ class AnalystChatMessage {
       senderName: senderName ?? this.senderName,
       timestamp: timestamp ?? this.timestamp,
       text: text ?? this.text,
+      answerTitle: answerTitle ?? this.answerTitle,
+      answerStatus: answerStatus ?? this.answerStatus,
+      evidenceItems: evidenceItems ?? this.evidenceItems,
       trustNotice: trustNotice ?? this.trustNotice,
       suggestedQuestions: suggestedQuestions ?? this.suggestedQuestions,
       evidenceComparison: evidenceComparison ?? this.evidenceComparison,
@@ -177,6 +211,7 @@ class AnalystChatMessage {
       metadataTrace: metadataTrace ?? this.metadataTrace,
       sqlQuery: sqlQuery ?? this.sqlQuery,
       isStreaming: isStreaming ?? this.isStreaming,
+      animateTyping: animateTyping ?? this.animateTyping,
       isHelpful: isHelpful ?? this.isHelpful,
     );
   }
@@ -186,9 +221,9 @@ class AnalystChatMessage {
 class AnalystDataSourceContext {
   final String fileName;
   final String status;
-  final int inspectedRows;
-  final int registeredItems;
-  final int qualityScore;
+  final int? inspectedRows;
+  final int? registeredItems;
+  final int? qualityScore;
   final String qualityLabel;
   final List<String> availableTopics;
 

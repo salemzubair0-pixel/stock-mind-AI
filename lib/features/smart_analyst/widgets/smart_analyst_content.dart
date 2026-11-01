@@ -1,20 +1,49 @@
+import 'dart:convert';
+
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/models/backend_analysis_result.dart';
+import '../../../core/models/backend_chat_response.dart';
+import '../../../core/services/backend_api_service.dart';
 import '../models/smart_analyst_models.dart';
 import 'smart_analyst_theme.dart';
 import 'analyst_chat_history_sidebar.dart';
 import 'analyst_context_sidebar.dart';
 import 'analyst_conversation_workspace.dart';
 
+class _AnalystSessionSnapshot {
+  final String analysisFingerprint;
+  final String activeSessionId;
+  final List<AnalystChatSession> sessions;
+  final Map<String, List<AnalystChatMessage>> sessionMessages;
+  final Map<String, String> conversationIds;
+  final double conservatismLevel;
+
+  const _AnalystSessionSnapshot({
+    required this.analysisFingerprint,
+    required this.activeSessionId,
+    required this.sessions,
+    required this.sessionMessages,
+    required this.conversationIds,
+    required this.conservatismLevel,
+  });
+}
+
 /// The 3-Column Workspace Content View for Smart Analyst ("المحلل الذكي").
 /// Can be displayed standalone or embedded seamlessly within other screens/dashboards.
 class SmartAnalystContent extends StatefulWidget {
   final String fileName;
+  final String? fileId;
+  final BackendAnalysisResult? analysisResult;
   final VoidCallback? onBackToDashboard;
   final VoidCallback? onChangeSource;
 
   const SmartAnalystContent({
     super.key,
-    this.fileName = 'مبيعات_سبتمبر.xlsx',
+    this.fileName = 'ملف التحليل',
+    this.fileId,
+    this.analysisResult,
     this.onBackToDashboard,
     this.onChangeSource,
   });
@@ -24,255 +53,512 @@ class SmartAnalystContent extends StatefulWidget {
 }
 
 class _SmartAnalystContentState extends State<SmartAnalystContent> {
+  // Keep the current analysis-session conversation alive while the user moves
+  // between dashboard sections. This store exists only in the app process.
+  static final Map<String, _AnalystSessionSnapshot> _sessionSnapshots = {};
+
   late String _activeSessionId;
   late List<AnalystChatSession> _sessions;
   late List<AnalystChatMessage> _messages;
   late AnalystDataSourceContext _contextData;
-  bool _isStreaming = false;
-  double _conservatismLevel = 0.7; // Degree of conservatism (درجة التحفظ)
+  final Map<String, List<AnalystChatMessage>> _sessionMessages = {};
+  final Map<String, String> _conversationIds = {};
+  final Set<String> _streamingSessions = <String>{};
+  double _conservatismLevel = 0.7;
+
+  bool get _isStreaming => _streamingSessions.contains(_activeSessionId);
+
+  Map<String, dynamic> get _analysis =>
+      widget.analysisResult?.analysis ?? const <String, dynamic>{};
 
   @override
   void initState() {
     super.initState();
-    _activeSessionId = 'chat_1';
-    _initDefaultData();
+    _initializeForCurrentFile();
   }
 
-  void _initDefaultData() {
-    _sessions = [
-      AnalystChatSession(
-        id: 'chat_1',
-        title: 'تحليل تراجع المبيعات',
-        fileName: widget.fileName,
-        timestamp: 'اليوم، 11:20 ص',
-        icon: Icons.trending_down_rounded,
-        isActive: true,
-      ),
-      const AnalystChatSession(
-        id: 'chat_2',
-        title: 'المنتجات الأعلى ربحية',
-        fileName: 'بيانات_الربع_الثالث.csv',
-        timestamp: 'أمس',
-        icon: Icons.stars_rounded,
-      ),
-      const AnalystChatSession(
-        id: 'chat_3',
-        title: 'مراجعة المخزون الراكد',
-        fileName: 'مخزون_الرياض.xlsx',
-        timestamp: '14 أكتوبر',
-        icon: Icons.warehouse_rounded,
-      ),
-      const AnalystChatSession(
-        id: 'chat_4',
-        title: 'مقارنة أداء الفترات',
-        fileName: 'المبيعات_السنوية.csv',
-        timestamp: '12 أكتوبر',
-        icon: Icons.compare_arrows_rounded,
-      ),
-      const AnalystChatSession(
-        id: 'chat_5',
-        title: 'فهم التنبيهات الأخيرة',
-        fileName: 'سجل_التنبيهات.log',
-        timestamp: '10 أكتوبر',
-        icon: Icons.warning_amber_rounded,
-      ),
-    ];
+  String _analysisFingerprint(BackendAnalysisResult? result) {
+    if (result == null) return '';
+    try {
+      return jsonEncode({
+        'file_id': result.fileId,
+        'analysis': result.analysis,
+      });
+    } on Object {
+      // A malformed/non-JSON result must not crash the chat widget lifecycle.
+      return result.analysis.toString();
+    }
+  }
+
+  String _snapshotKey({String? fileId, required String fileName}) {
+    final normalizedId = fileId?.trim();
+    return normalizedId == null || normalizedId.isEmpty
+        ? 'unbound:$fileName'
+        : 'file:$normalizedId';
+  }
+
+  void _saveSessionSnapshot({
+    String? fileId,
+    required String fileName,
+    required String fingerprint,
+  }) {
+    if (fileId == null ||
+        fileId.trim().isEmpty ||
+        fingerprint.isEmpty ||
+        _sessions.isEmpty ||
+        !_sessionMessages.containsKey(_activeSessionId)) {
+      return;
+    }
+    final key = _snapshotKey(fileId: fileId, fileName: fileName);
+    _sessionSnapshots.remove(key);
+    _sessionSnapshots[key] = _AnalystSessionSnapshot(
+      analysisFingerprint: fingerprint,
+      activeSessionId: _activeSessionId,
+      sessions: List<AnalystChatSession>.from(_sessions),
+      sessionMessages: {
+        for (final entry in _sessionMessages.entries)
+          entry.key: List<AnalystChatMessage>.from(entry.value),
+      },
+      conversationIds: Map<String, String>.from(_conversationIds),
+      conservatismLevel: _conservatismLevel,
+    );
+    // Bound the in-memory history across files during one app run.
+    while (_sessionSnapshots.length > 5) {
+      _sessionSnapshots.remove(_sessionSnapshots.keys.first);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SmartAnalystContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final fileChanged =
+        oldWidget.fileId != widget.fileId ||
+        oldWidget.fileName != widget.fileName;
+    final analysisChanged =
+        _analysisFingerprint(oldWidget.analysisResult) !=
+        _analysisFingerprint(widget.analysisResult);
+    if (fileChanged || analysisChanged) {
+      _saveSessionSnapshot(
+        fileId: oldWidget.fileId,
+        fileName: oldWidget.fileName,
+        fingerprint: _analysisFingerprint(oldWidget.analysisResult),
+      );
+      _initializeForCurrentFile();
+    }
+  }
+
+  @override
+  void dispose() {
+    _saveSessionSnapshot(
+      fileId: widget.fileId,
+      fileName: widget.fileName,
+      fingerprint: _analysisFingerprint(widget.analysisResult),
+    );
+    super.dispose();
+  }
+
+  int? _toInt(Object? value) => value is num ? value.toInt() : null;
+
+  Map<String, dynamic> _mapOf(Object? value) =>
+      value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+  List<Map<String, dynamic>> _listOfMaps(Object? value) {
+    if (value is! List) return const <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  String _newSessionId() => 'chat_${DateTime.now().microsecondsSinceEpoch}';
+
+  String _newConversationId() => 'c_${DateTime.now().microsecondsSinceEpoch}';
+
+  void _initializeForCurrentFile() {
+    final analysis = _analysis;
+    final dataset = _mapOf(analysis['dataset']);
+    final dataQuality = _mapOf(analysis['data_quality']);
+    final topProducts = _mapOf(analysis['top_products']);
+    final recognized = _listOfMaps(analysis['recognized_columns']);
+    final roles = recognized
+        .map((item) => item['business_role']?.toString() ?? '')
+        .where((role) => role.isNotEmpty)
+        .toSet();
+    final issueCount = _toInt(dataQuality['issue_types_count']);
+    final hasAnalysis =
+        widget.fileId != null &&
+        widget.fileId!.trim().isNotEmpty &&
+        analysis.isNotEmpty;
+
+    final topics = <String>[];
+    if (_mapOf(analysis['metrics'])['total_sales'] is Map &&
+        _mapOf(_mapOf(analysis['metrics'])['total_sales'])['value'] != null) {
+      topics.add('المبيعات');
+    }
+    if (roles.contains('product_name') || roles.contains('product_id')) {
+      topics.add('المنتجات');
+    }
+    if (roles.contains('stock_quantity') ||
+        _mapOf(analysis['stock_analysis']).isNotEmpty) {
+      topics.add('المخزون');
+    }
+    if (_mapOf(analysis['sales_trend'])['available'] == true) {
+      topics.add('الاتجاه الزمني للمبيعات');
+    }
+    if (roles.contains('customer')) topics.add('العملاء');
+    if (roles.contains('supplier')) topics.add('الموردون');
+    if (roles.contains('profit') ||
+        roles.contains('total_cost') ||
+        roles.contains('expense')) {
+      topics.add('التكاليف والأرباح');
+    }
+    topics.add('جودة البيانات');
 
     _contextData = AnalystDataSourceContext(
       fileName: widget.fileName,
-      status: 'جاهز',
-      inspectedRows: 100,
-      registeredItems: 184,
-      qualityScore: 92,
-      qualityLabel: 'ممتاز',
-      availableTopics: const [
-        'المبيعات الشهرية',
-        'حركة المخزون',
-        'هوامش الربح',
-        'توزيع الفروع',
-        'التنبيهات السابقة',
-      ],
+      status: hasAnalysis ? 'تم التحليل' : 'لا يوجد تحليل مرتبط',
+      inspectedRows: hasAnalysis ? _toInt(dataset['rows']) : null,
+      registeredItems: topProducts['available'] == true
+          ? _listOfMaps(topProducts['items']).length
+          : null,
+      qualityScore: null,
+      qualityLabel: issueCount == null
+          ? 'غير متاحة'
+          : issueCount == 0
+          ? 'لم تُرصد ملاحظات'
+          : 'عدد الملاحظات: $issueCount',
+      availableTopics: topics,
     );
 
-    _messages = [
-      // Message 1: AI Assistant Welcome Card
-      const AnalystChatMessage(
-        id: 'msg_1',
-        sender: AnalystMessageSender.ai,
-        senderName: 'المحلل الذكي (StockMind AI)',
-        timestamp: '11:15 ص',
-        text:
-            'مرحبًا د. طارق! أنا المحلل الذكي في StockMind AI. قمت بفحص ومطابقة ملف مبيعات_سبتمبر.xlsx بالكامل. يمكنني مساعدتك في كشف أنماط التراجع، واحتساب هوامش الربحية الموزونة، وفهم الاختناقات في تدفقات المخزون بدقة بالغة.',
-        trustNotice:
-            'ستعتمد إجاباتي حصريًا على البيانات المقروءة فعليًا من الجداول المحملة، وسأنبهك صراحة فور وجود بيانات مفقودة أو متغيرات غير مدرجة في النموذج.',
-        suggestedQuestions: [
-          AnalystSuggestedQuestion(
-            id: 'q1',
-            text: 'ما المنتجات الأكثر مبيعًا؟',
-            icon: Icons.trending_up,
-            iconColor: SmartAnalystTheme.secondary,
-          ),
-          AnalystSuggestedQuestion(
-            id: 'q2',
-            text: 'هل توجد مؤشرات على تراجع المبيعات؟',
-            icon: Icons.warning_amber_rounded,
-            iconColor: SmartAnalystTheme.error,
-          ),
-          AnalystSuggestedQuestion(
-            id: 'q3',
-            text: 'ما المنتجات التي تحتاج مراجعة المخزون؟',
-            icon: Icons.inventory_2_outlined,
-            iconColor: SmartAnalystTheme.primary,
-          ),
-          AnalystSuggestedQuestion(
-            id: 'q4',
-            text: 'ما أهم التوصيات التشغيلية لتعظيم الربح؟',
-            icon: Icons.tips_and_updates_outlined,
-            iconColor: SmartAnalystTheme.primaryContainer,
-          ),
-        ],
-      ),
+    final fingerprint = _analysisFingerprint(widget.analysisResult);
+    final savedSnapshot =
+        _sessionSnapshots[_snapshotKey(
+          fileId: widget.fileId,
+          fileName: widget.fileName,
+        )];
+    if (savedSnapshot != null &&
+        savedSnapshot.analysisFingerprint == fingerprint &&
+        savedSnapshot.sessionMessages.containsKey(
+          savedSnapshot.activeSessionId,
+        )) {
+      _activeSessionId = savedSnapshot.activeSessionId;
+      _sessions = List<AnalystChatSession>.from(savedSnapshot.sessions);
+      _sessionMessages
+        ..clear()
+        ..addAll({
+          for (final entry in savedSnapshot.sessionMessages.entries)
+            entry.key: List<AnalystChatMessage>.from(entry.value),
+        });
+      _conversationIds
+        ..clear()
+        ..addAll(savedSnapshot.conversationIds);
+      _messages = List<AnalystChatMessage>.from(
+        _sessionMessages[_activeSessionId]!,
+      );
+      _conservatismLevel = savedSnapshot.conservatismLevel;
+      _streamingSessions.clear();
+      return;
+    }
 
-      // Message 2: User Prompt
-      const AnalystChatMessage(
-        id: 'msg_2',
-        sender: AnalystMessageSender.user,
-        senderName: 'د. طارق السعدي',
-        timestamp: '11:22 ص',
-        text:
-            'لماذا تراجعت مبيعات كريم الترطيب الليلي في الفترة الأخيرة مقارنة بالشهر السابق؟ وهل هناك بيانات محددة تدعم هذا التراجع؟',
+    _sessions = [];
+    _sessionMessages.clear();
+    _conversationIds.clear();
+    _activeSessionId = _newSessionId();
+    _conversationIds[_activeSessionId] = _newConversationId();
+    _messages = [_buildWelcomeMessage()];
+    _sessionMessages[_activeSessionId] = _messages;
+    _sessions.add(
+      AnalystChatSession(
+        id: _activeSessionId,
+        title: 'محادثة جديدة',
+        fileName: widget.fileName,
+        timestamp: 'الآن',
+        icon: Icons.chat_bubble_outline_rounded,
+        isActive: true,
+        messageCount: 1,
       ),
-
-      // Message 3: AI Analytical Deep Response
-      const AnalystChatMessage(
-        id: 'msg_3',
-        sender: AnalystMessageSender.ai,
-        senderName: 'المحلل الذكي (StockMind v2.4)',
-        timestamp: '11:23 ص',
-        text:
-            'بناءً على فحص سجلات المعاملات في ملف مبيعات_سبتمبر.xlsx، تم رصد تراجع كمي مباشر في مبيعات صنف "كريم الترطيب الليلي" بنسبة -14.2% مقارنة بالشهر السابق، ما يعادل انخفاضًا نقديًا قدره 19,600 ر.س.',
-        evidenceComparison: EvidenceComparison(
-          previousPeriod: EvidencePeriodData(
-            label: 'الفترة السابقة (أغسطس)',
-            revenue: '137,800 ر.س',
-            unitsSold: '2,540 علبة مباعة',
-            isBaseline: true,
-          ),
-          currentPeriod: EvidencePeriodData(
-            label: 'الفترة الحالية (سبتمبر)',
-            revenue: '118,200 ر.س',
-            unitsSold: '2,180 علبة مباعة',
-          ),
-          diffRevenue: '-19,600 ر.س',
-          diffPercentage: '-14.16% وتيرة الهبوط',
-          revenueGap: 'فجوة الإيراد: 19,600 ر.س',
-          currentPeriodPercentage: 85.8,
-        ),
-        transparencyNote:
-            'انخفاض المبيعات وحده يصف النتيجة المحاسبية دون إثبات السبب الجذري المطلق؛ يتطلب تأكيد ما إذا كان الهبوط ناجمًا عن تغير سلوك المستهلك أو حملات ترويجية لمنافسين خارجيين دمج بيانات تسويقية وحصص سوقية غير مضمنة في ملف البيانات الحالي.',
-        recommendedAction:
-            'تفعيل حزمة بيع مشتركة ترويجية (Bundle) لدمج "كريم الترطيب الليلي" مع "سيروم الهيالورونيك القياسي" مع خصم 10%، وذلك لتعويض فجوة الطلب البالغة 360 علبة خلال الأسابيع القادمة واستعادة حجم التدفق النقدي.',
-        metadataTrace: AnalystMetadataTrace(
-          traceId: '#QNT-8841-SEP',
-          fileName: 'مبيعات_سبتمبر.xlsx',
-          sheetName: 'Transactions',
-          metricFormula:
-              'إجمالي المبيعات (total_sales = quantity_sold * unit_price)',
-          columnsUsed: [
-            'product_name',
-            'transaction_date',
-            'quantity_sold',
-            'unit_price'
-          ],
-        ),
-        sqlQuery: '''SELECT 
-    product_name,
-    SUM(quantity_sold) as total_units,
-    SUM(quantity_sold * unit_price) as total_revenue
-FROM sales_transactions
-WHERE transaction_date BETWEEN '2024-09-01' AND '2024-09-30'
-  AND product_name = 'كريم الترطيب الليلي'
-GROUP BY product_name;''',
-      ),
-    ];
+    );
+    _streamingSessions.clear();
   }
 
-  void _onSendMessage(String text) {
-    setState(() {
-      _messages.add(
-        AnalystChatMessage(
-          id: 'user_${DateTime.now().millisecondsSinceEpoch}',
-          sender: AnalystMessageSender.user,
-          senderName: 'د. طارق السعدي',
-          timestamp: 'الآن',
+  AnalystChatMessage _buildWelcomeMessage() {
+    final analysis = _analysis;
+    final hasAnalysis =
+        widget.fileId != null &&
+        widget.fileId!.trim().isNotEmpty &&
+        analysis.isNotEmpty;
+    final metrics = _mapOf(analysis['metrics']);
+    final products = _mapOf(analysis['top_products']);
+    final trend = _mapOf(analysis['sales_trend']);
+    final questions = <AnalystSuggestedQuestion>[];
+
+    void addQuestion(String text, IconData icon, Color color) {
+      questions.add(
+        AnalystSuggestedQuestion(
+          id: 'q_${questions.length + 1}',
           text: text,
+          icon: icon,
+          iconColor: color,
         ),
       );
-      _isStreaming = true;
+    }
+
+    if (metrics['total_sales'] is Map &&
+        _mapOf(metrics['total_sales'])['value'] != null) {
+      addQuestion(
+        'كم إجمالي المبيعات في الملف؟',
+        Icons.payments_outlined,
+        SmartAnalystTheme.secondary,
+      );
+    }
+    if (products['available'] == true) {
+      addQuestion(
+        'ما المنتجات الأعلى مبيعًا؟',
+        Icons.trending_up_rounded,
+        SmartAnalystTheme.secondary,
+      );
+    }
+    if (trend['available'] == true) {
+      addQuestion(
+        'كيف تغيرت المبيعات عبر الوقت؟',
+        Icons.show_chart_rounded,
+        SmartAnalystTheme.primary,
+      );
+    }
+    if (_mapOf(analysis['stock_analysis']).isNotEmpty) {
+      addQuestion(
+        'ما الذي تكشفه بيانات المخزون؟',
+        Icons.inventory_2_outlined,
+        SmartAnalystTheme.primary,
+      );
+    }
+    addQuestion(
+      'ما أبرز ملاحظات جودة البيانات؟',
+      Icons.fact_check_outlined,
+      SmartAnalystTheme.error,
+    );
+
+    return AnalystChatMessage(
+      id: 'welcome_${_activeSessionId}',
+      sender: AnalystMessageSender.ai,
+      senderName: 'StockMind AI',
+      timestamp: 'الآن',
+      text: hasAnalysis
+          ? 'مرحبًا بك. أصبحت نتائج تحليل ملف «${widget.fileName}» متاحة للمحادثة. اسألني عن الأرقام أو المنتجات أو المخزون، وسأستند إلى ما يثبته الملف فقط.'
+          : 'مرحبًا بك في المحلل الذكي. لا توجد حاليًا نتيجة تحليل مرتبطة بهذه الشاشة؛ افتح المحادثة من لوحة الملف بعد اكتمال التحليل حتى أتمكن من الإجابة اعتمادًا على بياناته.',
+      trustNotice: hasAnalysis
+          ? 'سأجيب اعتمادًا على بيانات ملفك فقط. وإذا لم تتوفر معلومات كافية، سأخبرك بوضوح بدل التخمين.'
+          : 'لن أقدم أرقامًا أو استنتاجات قبل ربط المحادثة بملف تم تحليله فعليًا.',
+      suggestedQuestions: hasAnalysis ? questions : const [],
+    );
+  }
+
+  void _storeCurrentMessages() {
+    _sessionMessages[_activeSessionId] = List<AnalystChatMessage>.from(
+      _messages,
+    );
+    _sessions = _sessions
+        .map(
+          (session) => session.id == _activeSessionId
+              ? session.copyWith(messageCount: _messages.length)
+              : session,
+        )
+        .toList();
+  }
+
+  void _selectSession(String id) {
+    if (!_sessionMessages.containsKey(id)) return;
+    setState(() {
+      _activeSessionId = id;
+      _messages = List<AnalystChatMessage>.from(_sessionMessages[id]!);
+      _sessions = _sessions
+          .map((session) => session.copyWith(isActive: session.id == id))
+          .toList();
+    });
+  }
+
+  Future<void> _onSendMessage(String text) async {
+    final question = text.trim();
+    if (question.isEmpty || _isStreaming) return;
+
+    final requestSessionId = _activeSessionId;
+    final requestConversationId = _conversationIds[requestSessionId]!;
+    final userMessage = AnalystChatMessage(
+      id: 'user_${DateTime.now().microsecondsSinceEpoch}',
+      sender: AnalystMessageSender.user,
+      senderName: 'أنت',
+      timestamp: 'الآن',
+      text: question,
+    );
+
+    setState(() {
+      _messages.add(userMessage);
+      _streamingSessions.add(requestSessionId);
+      _storeCurrentMessages();
+      if (_sessions.any(
+        (session) =>
+            session.id == _activeSessionId && session.title == 'محادثة جديدة',
+      )) {
+        _sessions = _sessions
+            .map(
+              (session) => session.id == _activeSessionId
+                  ? session.copyWith(
+                      title: question.length > 34
+                          ? '${question.substring(0, 34)}…'
+                          : question,
+                    )
+                  : session,
+            )
+            .toList();
+      }
     });
 
-    // Simulate smart AI analytical reasoning after brief delay
-    Future.delayed(const Duration(milliseconds: 1400), () {
-      if (!mounted) return;
-      setState(() {
-        _isStreaming = false;
-        _messages.add(
-          AnalystChatMessage(
-            id: 'ai_${DateTime.now().millisecondsSinceEpoch}',
-            sender: AnalystMessageSender.ai,
-            senderName: 'المحلل الذكي (StockMind v2.4)',
-            timestamp: 'الآن',
-            text:
-                'قمت بتحليل الاستعلام: "$text" ومقاطعته مع سجلات ملف ${widget.fileName}. تُشير المؤشرات المستخلصة إلى استقرار الهوامش الإجمالية بنسبة 32.4% مع تحسن طفيف في سرعة دوران المخزون للأصناف الأكثر حركة.',
-            transparencyNote:
-                'القيم المحسوبة مطابقة للبيانات المتاحة دون افتراض أي تدفقات خارجية.',
-            recommendedAction:
-                'يوصى بمراقبة دورة الشراء التالية وضبط حدود إعادة الطلب للحفاظ على توافر السيولة التشغيلية.',
-          ),
-        );
-      });
+    if (widget.fileId == null ||
+        widget.fileId!.trim().isEmpty ||
+        _analysis.isEmpty) {
+      _appendAssistantMessage(
+        AnalystChatMessage(
+          id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+          sender: AnalystMessageSender.ai,
+          senderName: 'StockMind AI',
+          timestamp: 'الآن',
+          answerTitle: 'لا توجد نتيجة تحليل مرتبطة',
+          answerStatus: 'insufficient',
+          text:
+              'لا يمكنني الإجابة عن هذا السؤال لأن هذه المحادثة غير مرتبطة بملف تم تحليله في الباك إند. افتح المحلل الذكي من لوحة نتائج الملف بعد اكتمال التحليل.',
+          transparencyNote:
+              'لم أتمكن من الوصول إلى بيانات الملف المرتبطة بهذه المحادثة. افتح المحادثة من صفحة نتائج الملف بعد اكتمال التحليل.',
+        ),
+        sessionId: requestSessionId,
+        expectedConversationId: requestConversationId,
+      );
+      return;
+    }
+
+    try {
+      final response = await BackendApiService.sendChatMessage(
+        fileId: widget.fileId!,
+        conversationId: requestConversationId,
+        message: question,
+        conservatism: _conservatismLevel,
+      );
+      final answerMessage = AnalystChatMessage(
+        id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+        sender: AnalystMessageSender.ai,
+        senderName: 'StockMind AI',
+        timestamp: 'الآن',
+        answerTitle: response.title,
+        answerStatus: response.status,
+        text: response.answer,
+        animateTyping: true,
+        evidenceItems: response.evidence.map((item) {
+          return AnalystEvidenceItem(
+            id: item.id,
+            label: item.label,
+            value: _formatEvidenceValue(item.value),
+            unit: item.unit,
+            source: item.source,
+            detail: item.detail,
+          );
+        }).toList(),
+        transparencyNote:
+            response.status == 'supported' || response.limitations.isEmpty
+            ? null
+            : response.limitations,
+        recommendedAction:
+            response.status == 'insufficient' || response.recommendation.isEmpty
+            ? null
+            : response.recommendation,
+      );
+      _appendAssistantMessage(
+        answerMessage,
+        sessionId: requestSessionId,
+        expectedConversationId: requestConversationId,
+      );
+    } catch (error) {
+      _appendAssistantMessage(
+        AnalystChatMessage(
+          id: 'ai_error_${DateTime.now().microsecondsSinceEpoch}',
+          sender: AnalystMessageSender.ai,
+          senderName: 'StockMind AI',
+          timestamp: 'الآن',
+          answerTitle: 'تعذر إكمال التحليل',
+          answerStatus: 'error',
+          text:
+              'تعذر الحصول على إجابة الآن. تأكد من اتصال التطبيق بالخادم ثم حاول مرة أخرى.',
+          transparencyNote: null,
+        ),
+        sessionId: requestSessionId,
+        expectedConversationId: requestConversationId,
+      );
+    }
+  }
+
+  String _formatEvidenceValue(Object? value) {
+    if (value == null) return 'غير متاح';
+    if (value is num) {
+      return NumberFormat('#,##0.##', 'en_US').format(value);
+    }
+    return value.toString();
+  }
+
+  void _appendAssistantMessage(
+    AnalystChatMessage message, {
+    String? sessionId,
+    String? expectedConversationId,
+  }) {
+    if (!mounted) return;
+    final targetSessionId = sessionId ?? _activeSessionId;
+    if (!_sessionMessages.containsKey(targetSessionId)) return;
+    if (expectedConversationId != null &&
+        _conversationIds[targetSessionId] != expectedConversationId) {
+      return; // A cleared/replaced conversation must not receive a stale reply.
+    }
+    setState(() {
+      final targetMessages = _sessionMessages[targetSessionId]!;
+      targetMessages.add(message);
+      _streamingSessions.remove(targetSessionId);
+      if (_activeSessionId == targetSessionId) {
+        _messages = List<AnalystChatMessage>.from(targetMessages);
+      }
+      _sessions = _sessions
+          .map(
+            (session) => session.id == targetSessionId
+                ? session.copyWith(messageCount: targetMessages.length)
+                : session,
+          )
+          .toList();
     });
   }
 
   void _handleNewChat() {
+    final newId = _newSessionId();
     setState(() {
-      final newId = 'chat_${_sessions.length + 1}';
-      _sessions.insert(
-        0,
+      _activeSessionId = newId;
+      _conversationIds[newId] = _newConversationId();
+      _messages = [_buildWelcomeMessage()];
+      _sessionMessages[newId] = _messages;
+      _sessions = [
         AnalystChatSession(
           id: newId,
-          title: 'جلسة استفسار جديدة',
+          title: 'محادثة جديدة',
           fileName: widget.fileName,
           timestamp: 'الآن',
           icon: Icons.chat_bubble_outline_rounded,
           isActive: true,
+          messageCount: 1,
         ),
-      );
-      _activeSessionId = newId;
-      _messages = [
-        const AnalystChatMessage(
-          id: 'msg_welcome_new',
-          sender: AnalystMessageSender.ai,
-          senderName: 'المحلل الذكي (StockMind AI)',
-          timestamp: 'الآن',
-          text:
-              'مرحبًا بك في جلسة جديدة! تفضل بطرح أي سؤال تحليلي حول أداء المبيعات أو حركة المخزون أو الأصناف الاستراتيجية.',
-          suggestedQuestions: [
-            AnalystSuggestedQuestion(
-              id: 'q1',
-              text: 'ما المنتجات الأكثر مبيعًا؟',
-              icon: Icons.trending_up,
-              iconColor: SmartAnalystTheme.secondary,
-            ),
-            AnalystSuggestedQuestion(
-              id: 'q2',
-              text: 'هل توجد مؤشرات على تراجع المبيعات؟',
-              icon: Icons.warning_amber_rounded,
-              iconColor: SmartAnalystTheme.error,
-            ),
-          ],
-        ),
+        ..._sessions.map((session) => session.copyWith(isActive: false)),
       ];
+    });
+  }
+
+  void _handleClearCurrentSession() {
+    setState(() {
+      _conversationIds[_activeSessionId] = _newConversationId();
+      _messages = [_buildWelcomeMessage()];
+      _sessionMessages[_activeSessionId] = _messages;
+      _streamingSessions.remove(_activeSessionId);
     });
   }
 
@@ -281,7 +567,7 @@ GROUP BY product_name;''',
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
         child: AlertDialog(
           title: const Text('إعادة تسمية الجلسة'),
           content: TextField(
@@ -310,8 +596,9 @@ GROUP BY product_name;''',
                 Navigator.pop(ctx);
               },
               style: ElevatedButton.styleFrom(
-                  backgroundColor: SmartAnalystTheme.primary,
-                  foregroundColor: Colors.white),
+                backgroundColor: SmartAnalystTheme.primary,
+                foregroundColor: Colors.white,
+              ),
               child: const Text('حفظ'),
             ),
           ],
@@ -324,10 +611,12 @@ GROUP BY product_name;''',
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
         child: AlertDialog(
           title: const Text('تأكيد الحذف'),
-          content: const Text('هل أنت متأكد من رغبتك في حذف هذه الجلسة التحليلية؟'),
+          content: const Text(
+            'هل أنت متأكد من رغبتك في حذف هذه الجلسة التحليلية؟',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
@@ -336,16 +625,49 @@ GROUP BY product_name;''',
             ElevatedButton(
               onPressed: () {
                 setState(() {
-                  _sessions.removeWhere((s) => s.id == id);
-                  if (_activeSessionId == id && _sessions.isNotEmpty) {
-                    _activeSessionId = _sessions.first.id;
+                  _sessions.removeWhere((session) => session.id == id);
+                  _sessionMessages.remove(id);
+                  _conversationIds.remove(id);
+                  _streamingSessions.remove(id);
+                  if (_activeSessionId == id) {
+                    if (_sessions.isNotEmpty) {
+                      _activeSessionId = _sessions.first.id;
+                      _messages = List<AnalystChatMessage>.from(
+                        _sessionMessages[_activeSessionId] ??
+                            const <AnalystChatMessage>[],
+                      );
+                    } else {
+                      _activeSessionId = _newSessionId();
+                      _conversationIds[_activeSessionId] = _newConversationId();
+                      _messages = [_buildWelcomeMessage()];
+                      _sessionMessages[_activeSessionId] = _messages;
+                      _sessions = [
+                        AnalystChatSession(
+                          id: _activeSessionId,
+                          title: 'محادثة جديدة',
+                          fileName: widget.fileName,
+                          timestamp: 'الآن',
+                          icon: Icons.chat_bubble_outline_rounded,
+                          isActive: true,
+                          messageCount: 1,
+                        ),
+                      ];
+                    }
                   }
+                  _sessions = _sessions
+                      .map(
+                        (session) => session.copyWith(
+                          isActive: session.id == _activeSessionId,
+                        ),
+                      )
+                      .toList();
                 });
                 Navigator.pop(ctx);
               },
               style: ElevatedButton.styleFrom(
-                  backgroundColor: SmartAnalystTheme.error,
-                  foregroundColor: Colors.white),
+                backgroundColor: SmartAnalystTheme.error,
+                foregroundColor: Colors.white,
+              ),
               child: const Text('حذف'),
             ),
           ],
@@ -359,10 +681,11 @@ GROUP BY product_name;''',
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: ui.TextDirection.rtl,
           child: AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Row(
               children: const [
                 Icon(Icons.tune_rounded, color: SmartAnalystTheme.primary),
@@ -438,8 +761,7 @@ GROUP BY product_name;''',
     return Column(
       children: [
         // Top App Breadcrumb & Status Bar (shown on desktop and tablet)
-        if (MediaQuery.of(context).size.width >= 720)
-          _buildTopStatusBar(),
+        if (MediaQuery.of(context).size.width >= 720) _buildTopStatusBar(),
 
         // Main 3-Column Workspace
         Expanded(
@@ -524,7 +846,7 @@ GROUP BY product_name;''',
           ),
           const SizedBox(width: 8),
           const Text(
-            'المحلل الذكي (StockMind AI)',
+            'StockMind AI',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
@@ -532,10 +854,7 @@ GROUP BY product_name;''',
             ),
           ),
           const SizedBox(width: 6),
-          const Text(
-            '/',
-            style: TextStyle(color: SmartAnalystTheme.outline),
-          ),
+          const Text('/', style: TextStyle(color: SmartAnalystTheme.outline)),
           const SizedBox(width: 6),
           const Text(
             'غرفة المحادثة والاستدلال الاستراتيجي',
@@ -548,8 +867,9 @@ GROUP BY product_name;''',
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color:
-                  SmartAnalystTheme.secondaryContainer.withValues(alpha: 0.3),
+              color: SmartAnalystTheme.secondaryContainer.withValues(
+                alpha: 0.3,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -558,18 +878,22 @@ GROUP BY product_name;''',
                 Container(
                   width: 7,
                   height: 7,
-                  decoration: const BoxDecoration(
-                    color: SmartAnalystTheme.secondary,
+                  decoration: BoxDecoration(
+                    color: widget.fileId != null && _analysis.isNotEmpty
+                        ? SmartAnalystTheme.secondary
+                        : SmartAnalystTheme.outline,
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 5),
-                const Text(
-                  'نموذج التحليل الاستنتاجي نشط (v2.4 Quant)',
-                  style: TextStyle(
+                Text(
+                  widget.fileId != null && _analysis.isNotEmpty
+                      ? 'بيانات الملف مرتبطة'
+                      : 'لا يوجد ملف محلل مرتبط',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: SmartAnalystTheme.onSecondaryContainer,
+                    color: SmartAnalystTheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -598,7 +922,7 @@ GROUP BY product_name;''',
           SizedBox(width: 6),
           Flexible(
             child: Text(
-              'الذاكرة التشغيلية: 12.8 ميجابايت مستهلكة',
+              'ذاكرة المحادثة: مؤقتة للجلسة',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -660,7 +984,7 @@ GROUP BY product_name;''',
             child: AnalystChatHistorySidebar(
               sessions: _sessions,
               activeSessionId: _activeSessionId,
-              onSelectSession: (id) => setState(() => _activeSessionId = id),
+              onSelectSession: _selectSession,
               onNewChat: _handleNewChat,
               onRenameSession: _handleRenameSession,
               onDeleteSession: _handleDeleteSession,
@@ -677,11 +1001,13 @@ GROUP BY product_name;''',
               isStreaming: _isStreaming,
               onSendMessage: _onSendMessage,
               onChangeSource: widget.onChangeSource,
-              onClearSession: () => setState(() => _messages.clear()),
+              onClearSession: _handleClearCurrentSession,
               onExportPdf: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text('جاري تصدير محادثة المحلل كتقرير PDF...'),
+                    content: const Text(
+                      'جاري تصدير محادثة المحلل كتقرير PDF...',
+                    ),
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: SmartAnalystTheme.primary,
                   ),
@@ -701,7 +1027,8 @@ GROUP BY product_name;''',
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: const Text(
-                        'تم إرسال تنبيه لإضافة أعمدة التكاليف والخصومات المفقودة'),
+                      'تم إرسال تنبيه لإضافة أعمدة التكاليف والخصومات المفقودة',
+                    ),
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: SmartAnalystTheme.primary,
                   ),
@@ -710,7 +1037,9 @@ GROUP BY product_name;''',
               onRetryExecution: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text('جاري إعادة فحص ومزامنة ترميز الحقول الزمنية...'),
+                    content: const Text(
+                      'جاري إعادة فحص ومزامنة ترميز الحقول الزمنية...',
+                    ),
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: SmartAnalystTheme.secondary,
                   ),
@@ -739,7 +1068,7 @@ GROUP BY product_name;''',
             child: AnalystChatHistorySidebar(
               sessions: _sessions,
               activeSessionId: _activeSessionId,
-              onSelectSession: (id) => setState(() => _activeSessionId = id),
+              onSelectSession: _selectSession,
               onNewChat: _handleNewChat,
               onRenameSession: _handleRenameSession,
               onDeleteSession: _handleDeleteSession,
@@ -753,7 +1082,7 @@ GROUP BY product_name;''',
               isStreaming: _isStreaming,
               onSendMessage: _onSendMessage,
               onChangeSource: widget.onChangeSource,
-              onClearSession: () => setState(() => _messages.clear()),
+              onClearSession: _handleClearCurrentSession,
               onSelectQuestion: (q) => _onSendMessage(q),
             ),
           ),
@@ -774,7 +1103,7 @@ GROUP BY product_name;''',
         isStreaming: _isStreaming,
         onSendMessage: _onSendMessage,
         onChangeSource: widget.onChangeSource,
-        onClearSession: () => setState(() => _messages.clear()),
+        onClearSession: _handleClearCurrentSession,
         onSelectQuestion: (q) => _onSendMessage(q),
       ),
     );
