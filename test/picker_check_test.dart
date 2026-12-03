@@ -26,8 +26,8 @@ void main() {
       expect(data.columnsCount, 8);
     });
 
-    test('BackendApiService defaultBaseUrl points to live Render server', () {
-      expect(BackendApiService.defaultBaseUrl, 'https://stockmind-2xhe.onrender.com');
+    test('BackendApiService defaultBaseUrl points to live server', () {
+      expect(BackendApiService.defaultBaseUrl, 'http://16.16.66.54');
     });
 
     test('BackendUnderstandingResult parses understanding payload', () {

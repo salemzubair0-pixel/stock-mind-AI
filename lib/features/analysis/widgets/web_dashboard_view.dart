@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/models/analysis_result_model.dart';
+import '../../../core/services/pdf_report_service.dart';
 import '../models/dashboard_chart_data.dart';
 import 'dashboard_chart_painters.dart';
 import 'stockmind_logo_icon.dart';
@@ -2041,8 +2042,12 @@ class _WebDashboardViewState extends State<WebDashboardView> {
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('جاري تصدير دليل الأنماط...'), backgroundColor: Color(0xFF005C55)),
+                          PdfReportService.showDashboardReportPreview(
+                            context,
+                            fileName: _data.fileName,
+                            chartData: _data,
+                            result: widget.result,
+                            reportTitle: 'التقرير البصري لمعرض الرسوم البيانية',
                           );
                         },
                         icon: const Icon(Icons.download_for_offline_outlined, size: 16, color: Colors.white),
@@ -3145,8 +3150,11 @@ class _WebDashboardViewState extends State<WebDashboardView> {
               const SizedBox(width: 10),
               OutlinedButton.icon(
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('جاري إنشاء وطباعة ملف PDF...'), backgroundColor: Color(0xFF005C55)),
+                  PdfReportService.showDashboardReportPreview(
+                    context,
+                    fileName: _data.fileName,
+                    chartData: _data,
+                    result: widget.result,
                   );
                 },
                 icon: const Icon(Icons.print_outlined, size: 17, color: Color(0xFF0B1C30)),

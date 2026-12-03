@@ -1,16 +1,13 @@
 import 'dart:async';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../core/models/analysis_result_model.dart';
 import '../../../core/services/backend_api_service.dart';
 import '../../../core/services/device_file_scanner.dart';
 import '../../../core/services/file_analysis_service.dart';
 import '../../../core/theme/app_theme.dart';
-import '../widgets/chart_gallery_dashboard.dart';
 import '../widgets/file_processing_view.dart';
 import '../widgets/file_staged_card.dart';
 import '../widgets/file_upload_error_view.dart';
@@ -21,14 +18,6 @@ import '../widgets/upload_dropzone_card.dart';
 import '../widgets/web_dashboard_view.dart';
 import '../widgets/web_page_footer.dart';
 // import '../widgets/cloud_storage_picker_sheet.dart';
-import '../../../core/models/import_file_model.dart';
-import '../../file_import/widgets/file_dropzone_card.dart';
-import '../../file_import/widgets/file_preview_card.dart';
-import '../../file_import/widgets/mobile_app_bar.dart';
-import '../../file_import/widgets/quick_import_options.dart';
-import '../../file_import/widgets/upload_error_card.dart';
-import '../../file_import/widgets/upload_progress_card.dart';
-import '../../file_import/widgets/upload_success_card.dart';
 
 enum AnalysisScreenState {
   idle, // Screen 1: Dropzone, quick import options, instant AI banner, TLS 1.3
@@ -49,13 +38,8 @@ class UnifiedAnalysisScreen extends StatefulWidget {
   State<UnifiedAnalysisScreen> createState() => _UnifiedAnalysisScreenState();
 }
 
-class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
-    with WidgetsBindingObserver {
+class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen> {
   AnalysisScreenState _state = AnalysisScreenState.idle;
-
-  static const _intentChannel = MethodChannel(
-    'com.example.stockmind_ai/intent',
-  );
 
   // Staged File Metadata
   List<int>? _stagedBytes;
@@ -107,7 +91,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
   bool _isBackendOnline = false;
   String _backendStatusText = 'فحص الباك إند...';
   String? _backendFileId;
-  List<DiscoveredFileItem> _discoveredFiles = [];
 
   // Final Analyzed Model
   AnalysisResultModel? _analysisResult;
@@ -115,83 +98,17 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _setupIntentChannel();
-
-    // Defer network and storage checks after first frame renders to guarantee instant 60fps load
+    // Defer network check after first frame renders to guarantee instant 60fps load
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkBackendHealth();
-      _scanDeviceFiles();
-      _checkInitialIntent();
     });
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _progressTimer?.cancel();
     _processingTimer?.cancel();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // Re-scan storage when user returns to app (e.g. after dragging file into emulator or switching from file manager)
-      _scanDeviceFiles(forceRefresh: true);
-      _checkInitialIntent();
-    }
-  }
-
-  void _setupIntentChannel() {
-    if (kIsWeb) return;
-    _intentChannel.setMethodCallHandler((call) async {
-      if (call.method == 'onFileReceived') {
-        final data = call.arguments;
-        if (data is Map) {
-          final path = data['path']?.toString();
-          final name = data['name']?.toString() ?? 'file.xlsx';
-          if (path != null && path.isNotEmpty) {
-            await _loadAndStageFilePath(path, name);
-          }
-        }
-      }
-    });
-  }
-
-  Future<void> _checkInitialIntent() async {
-    if (kIsWeb) return;
-    try {
-      final res = await _intentChannel.invokeMethod('getIncomingFile');
-      if (res is Map) {
-        final path = res['path']?.toString();
-        final name = res['name']?.toString() ?? 'file.xlsx';
-        if (path != null && path.isNotEmpty) {
-          await _loadAndStageFilePath(path, name);
-        }
-      }
-    } catch (_) {
-      // Channel might not be implemented in widget tests or desktop
-    }
-  }
-
-  Future<void> _loadAndStageFilePath(String path, String name) async {
-    try {
-      final file = File(path);
-      if (await file.exists()) {
-        final bytes = await file.readAsBytes();
-        await _handleFileBytesAndName(bytes, name, autoAnalyze: false);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('تعذر قراءة الملف المستلم: ${e.toString()}'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
-    }
   }
 
   Future<void> _checkBackendHealth() async {
@@ -200,16 +117,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     setState(() {
       _isBackendOnline = health['online'] == true;
       _backendStatusText = health['message']?.toString() ?? '';
-    });
-  }
-
-  Future<void> _scanDeviceFiles({bool forceRefresh = false}) async {
-    final files = await DeviceFileScanner.scanDeviceFiles(
-      forceRefresh: forceRefresh,
-    );
-    if (!mounted) return;
-    setState(() {
-      _discoveredFiles = files;
     });
   }
 
@@ -324,27 +231,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       setState(() {
         _errorMessage = 'حدث استثناء أثناء قراءة الملف: ${e.toString()}';
         _errorCode = 'ERR_FILE_PICK';
-        _stoppedPercentage = 0;
-        _state = AnalysisScreenState.uploadError;
-      });
-    }
-  }
-
-  Future<void> _handleSelectDiscoveredFile(
-    DiscoveredFileItem file, {
-    bool autoAnalyze = false,
-  }) async {
-    try {
-      final bytes = await file.readBytes();
-      await _handleFileBytesAndName(
-        bytes,
-        file.cleanFileName,
-        autoAnalyze: autoAnalyze,
-      );
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'تعذر قراءة الملف المكتشف من الذاكرة: ${e.toString()}';
-        _errorCode = 'ERR_DISCOVERED_READ';
         _stoppedPercentage = 0;
         _state = AnalysisScreenState.uploadError;
       });
@@ -843,7 +729,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
       _errorMessage = '';
       _backendFileId = null;
     });
-    _scanDeviceFiles();
   }
 
   String _formatBytes(int bytes) {
@@ -887,76 +772,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     );
   }
 
-  ImportFileModel _buildCurrentImportFileModel() {
-    final bytesTransferred = (_currentFileSizeBytes * _uploadProgress).round();
-    final transferredMbStr = (bytesTransferred / (1024 * 1024)).toStringAsFixed(
-      2,
-    );
-    final extUpper = _currentFileName.split('.').last.toUpperCase();
-    final isCsv = extUpper == 'CSV';
-
-    final List<DiscoveredColumn> cols = _detectedHeaders.map((header) {
-      String icon = '#';
-      String type = 'String';
-      final hLower = header.toLowerCase();
-      if (hLower.contains('date') ||
-          hLower.contains('time') ||
-          hLower.contains('تاريخ')) {
-        icon = '📅';
-        type = 'Date';
-      } else if (hLower.contains('revenue') ||
-          hLower.contains('price') ||
-          hLower.contains('margin') ||
-          hLower.contains('سعر') ||
-          hLower.contains('ربح')) {
-        icon = '💵';
-        type = 'Currency';
-      } else if (hLower.contains('pct') ||
-          hLower.contains('percent') ||
-          hLower.contains('نسبة')) {
-        icon = '%';
-        type = 'Percentage';
-      } else if (hLower.contains('qty') ||
-          hLower.contains('count') ||
-          hLower.contains('sold') ||
-          hLower.contains('كمية')) {
-        icon = '#';
-        type = 'Integer';
-      }
-      return DiscoveredColumn(name: header, icon: icon, type: type);
-    }).toList();
-
-    return ImportFileModel(
-      name: _currentFileName,
-      size: _currentFileSizeFormatted,
-      fileType: isCsv ? 'CSV Document' : 'Excel Spreadsheet',
-      rowCount: _totalRows > 0 ? _totalRows : 14820,
-      columnCount: _totalColumns > 0 ? _totalColumns : 18,
-      encoding: _encodingStatus.isNotEmpty ? _encodingStatus : 'UTF-8',
-      encodingStatus: _encodingStatus,
-      isEncodingValid: _isEncodingValid,
-      fieldsMatchStatus: _fieldsMatchStatus,
-      isFieldsMatchValid: _isFieldsMatchValid,
-      encryptionStandard: 'SHA-256',
-      matrixRecords:
-          (_totalRows > 0 ? _totalRows : 14820) *
-          (_totalColumns > 0 ? _totalColumns : 18),
-      dataPurityPercentage: _dataPurityPercentage,
-      columns: cols.isNotEmpty ? cols : ImportFileModel.defaultMock().columns,
-      additionalColumnsCount: cols.length > 5 ? cols.length - 5 : 13,
-      progress: _uploadProgress,
-      speed: '${_currentSpeedKBps.toInt()} KB/s',
-      remainingTime: '~ $_remainingSeconds ثوانٍ',
-      transferredSize: '$transferredMbStr MB',
-      completedChunks: _completedChunks,
-      totalChunks: _totalChunks,
-      errorCode: _errorCode,
-      stoppedAtPercentage: _stoppedPercentage.toDouble(),
-      timeoutSeconds: _timeoutSeconds,
-      lostPackets: _lostPackets,
-    );
-  }
-
   void _showHelpDialog() {
     showDialog(
       context: context,
@@ -986,8 +801,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isMobile = width < 768;
     final isProcessing = _state == AnalysisScreenState.processing;
     final isDashboard = _state == AnalysisScreenState.dashboard;
 
@@ -997,54 +810,37 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              child: _buildCurrentStateView(isMobile: isMobile),
+              child: _buildWebStateView(),
             ),
           ),
         ),
-        bottomNavigationBar: isMobile ? null : _buildInteractivePreviewBar(),
+        bottomNavigationBar: _buildInteractivePreviewBar(),
       );
     }
 
     if (isDashboard) {
-      if (isMobile) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFF8F9FF),
-          body: ChartGalleryDashboard(
-            result: _analysisResult,
-            onBack: _handleResetToIdle,
-            onImportNewFile: _handleResetToIdle,
-          ),
-        );
-      } else {
-        return Scaffold(
-          backgroundColor: const Color(0xFFF8F9FF),
-          body: WebDashboardView(
-            result: _analysisResult,
-            onUploadNewFile: _handleResetToIdle,
-            onExport: _showExportSuccessDialog,
-          ),
-          bottomNavigationBar: _buildInteractivePreviewBar(),
-        );
-      }
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8F9FF),
+        body: WebDashboardView(
+          result: _analysisResult,
+          onUploadNewFile: _handleResetToIdle,
+          onExport: _showExportSuccessDialog,
+        ),
+        bottomNavigationBar: _buildInteractivePreviewBar(),
+      );
     }
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: isMobile
-          ? MobileAppBar(
-              onHelpTap: _showHelpDialog,
-              onProfileTap: () {},
-              onBackTap: _handleResetToIdle,
-            )
-          : ResponsiveAppHeader(
-              currentState: _state,
-              onReset: _handleResetToIdle,
-              onStateSelect: (state) {
-                setState(() => _state = state);
-              },
-              onHelp: _showHelpDialog,
-            ),
-      bottomNavigationBar: isMobile ? null : _buildInteractivePreviewBar(),
+      appBar: ResponsiveAppHeader(
+        currentState: _state,
+        onReset: _handleResetToIdle,
+        onStateSelect: (state) {
+          setState(() => _state = state);
+        },
+        onHelp: _showHelpDialog,
+      ),
+      bottomNavigationBar: _buildInteractivePreviewBar(),
       body: DropTarget(
         onDragDone: (details) async {
           if (details.files.isNotEmpty) {
@@ -1055,13 +851,13 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
         },
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 40,
-              vertical: isMobile ? 16 : 24,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 40,
+              vertical: 24,
             ),
             child: Center(
               child: Container(
-                constraints: BoxConstraints(maxWidth: isMobile ? 540 : 1180),
+                constraints: const BoxConstraints(maxWidth: 1180),
                 child: Column(
                   children: [
                     AnimatedSwitcher(
@@ -1080,12 +876,10 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
                           ),
                         );
                       },
-                      child: _buildCurrentStateView(isMobile: isMobile),
+                      child: _buildWebStateView(),
                     ),
-                    if (!isMobile) ...[
-                      const SizedBox(height: 20),
-                      const WebPageFooter(),
-                    ],
+                    const SizedBox(height: 20),
+                    const WebPageFooter(),
                   ],
                 ),
               ),
@@ -1220,240 +1014,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
     );
   }
 
-  Widget _buildCurrentStateView({required bool isMobile}) {
-    if (isMobile) {
-      return _buildMobileStateView();
-    }
-    return _buildWebStateView();
-  }
-
-  Widget _buildMobileStateView() {
-    final importModel = _buildCurrentImportFileModel();
-
-    switch (_state) {
-      // ----------------------------------------
-      // Screen 1: Mobile Idle Upload Screen (Image 1)
-      // ----------------------------------------
-      case AnalysisScreenState.idle:
-        return Column(
-          key: const ValueKey('mobile_screen_1_idle'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Stepper Header Row (Matching Image 1)
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF064E3B),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Text(
-                            '1',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'استيراد البيانات',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F766E),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFBFDBFE),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFBFDBFE),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Main Title & Subtitle (Image 1)
-            const Text(
-              'ارفع بياناتك وابدأ رحلة التحليل الذكي',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'ارفع ملف Excel أو CSV يحتوي على بياناتك، وسيقوم StockMind AI\nبمعالجة الملف واكتشاف الأنماط تلقائياً في الخطوة التالية.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.textSecondary,
-                height: 1.5,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 22),
-
-            // Mobile FileDropzoneCard (Image 1)
-            FileDropzoneCard(onPickFile: _handlePickFile),
-            const SizedBox(height: 20),
-
-            // Quick Import Options for Mobile (Image 1)
-            QuickImportOptionsMobile(
-              onLocalPick: _handlePickFile,
-              // onCloudPick: _handleOpenCloudStoragePicker,
-            ),
-          ],
-        );
-
-      // ----------------------------------------
-      // Screen 2: Mobile File Staged / Pre-Upload (Image 2)
-      // ----------------------------------------
-      case AnalysisScreenState.staged:
-        return Column(
-          key: const ValueKey('mobile_screen_2_staged'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top dual-tone indicator bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 4,
-                child: Row(
-                  children: [
-                    Expanded(child: Container(color: const Color(0xFFBFDBFE))),
-                    Expanded(child: Container(color: const Color(0xFF0F766E))),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // FilePreviewCard (Image 2)
-            FilePreviewCard(
-              file: importModel,
-              onChangeFile: _handlePickFile,
-              onDeleteFile: _handleResetToIdle,
-              onStartUpload: _startLiveUpload,
-            ),
-          ],
-        );
-
-      // ----------------------------------------
-      // Screen 3: Mobile Live Upload in Progress (Image 4)
-      // ----------------------------------------
-      case AnalysisScreenState.uploading:
-        return UploadProgressCard(
-          key: const ValueKey('mobile_screen_3_uploading'),
-          file: importModel,
-          onCancel: () {
-            _progressTimer?.cancel();
-            setState(() {
-              _state = AnalysisScreenState.staged;
-            });
-          },
-        );
-
-      // ----------------------------------------
-      // Screen 4: Mobile Upload Success Stage (Image 3)
-      // ----------------------------------------
-      case AnalysisScreenState.uploadSuccess:
-        return UploadSuccessCard(
-          key: const ValueKey('mobile_screen_4_success'),
-          file: importModel,
-          onProceedToProcessing: _handleContinueToProcess,
-          onReplaceDocument: _handleResetToIdle,
-          isProcessingFrozen: widget.isProcessingFrozen,
-        );
-
-      // ----------------------------------------
-      // Screen 4.5: Mobile Processing Stage
-      // ----------------------------------------
-      case AnalysisScreenState.processing:
-        return FileProcessingView(
-          key: const ValueKey('mobile_screen_processing'),
-          fileName: _currentFileName,
-          fileSizeFormatted: _currentFileSizeFormatted,
-          totalRows: _totalRows,
-          totalColumns: _totalColumns,
-          progress: _processingProgress,
-          activeStepIndex: _processingActiveStep,
-          onCancel: () {
-            _processingTimer?.cancel();
-            setState(() {
-              _state = AnalysisScreenState.uploadSuccess;
-            });
-          },
-        );
-
-      // ----------------------------------------
-      // Screen 5: Mobile Upload Error / Timeout (Image 5)
-      // ----------------------------------------
-      case AnalysisScreenState.uploadError:
-        return UploadErrorCard(
-          key: const ValueKey('mobile_screen_5_error'),
-          file: importModel,
-          onRetry: _startLiveUpload,
-          onPickAnotherFile: () {
-            _handleResetToIdle();
-            _handlePickFile();
-          },
-        );
-
-      // ----------------------------------------
-      // Screen 6: Dashboard (18 Visual Models)
-      // ----------------------------------------
-      case AnalysisScreenState.dashboard:
-        return ChartGalleryDashboard(
-          key: const ValueKey('mobile_screen_6_dashboard'),
-          result: _analysisResult,
-          onBack: _handleResetToIdle,
-          onImportNewFile: _handleResetToIdle,
-        );
-    }
-  }
-
   Widget _buildWebStateView() {
     switch (_state) {
       // ----------------------------------------
@@ -1464,10 +1024,6 @@ class _UnifiedAnalysisScreenState extends State<UnifiedAnalysisScreen>
           key: const ValueKey('screen_1_idle'),
           onPickFile: _handlePickFile,
           onTrySampleData: _handleTrySampleData,
-          onScanFiles: _scanDeviceFiles,
-          discoveredFiles: _discoveredFiles,
-          onSelectDiscoveredFile: (file, {bool autoAnalyze = false}) =>
-              _handleSelectDiscoveredFile(file, autoAnalyze: autoAnalyze),
           onFileDropped: (bytes, name, {bool autoAnalyze = true}) =>
               _handleFileBytesAndName(bytes, name, autoAnalyze: autoAnalyze),
           isBackendOnline: _isBackendOnline,

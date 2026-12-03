@@ -91,10 +91,10 @@ class BackendUnderstandingResult {
 class BackendApiService {
   static String? _customBaseUrl;
 
-  /// Default live backend URL hosted on Render
-  static const String liveBackendUrl = 'http://127.0.0.1:8000/';
+  /// Default live backend URL
+  static const String liveBackendUrl = 'http://16.16.66.54';
 
-  /// Returns live Render URL by default across all platforms (Android, Web, iOS, Desktop)
+  /// Returns live backend URL by default across all platforms (Android, Web, iOS, Desktop)
   static String get defaultBaseUrl => liveBackendUrl;
 
   static String get baseUrl => _customBaseUrl ?? defaultBaseUrl;
@@ -223,7 +223,7 @@ class BackendApiService {
     try {
       response = await http
           .post(uri, headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 240));
+          .timeout(const Duration(seconds: 960));
     } on TimeoutException {
       throw Exception('انتهت مهلة التحليل. تحقق من الخادم ثم حاول مجددًا.');
     } catch (e) {

@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/models/backend_analysis_result.dart';
-import '../../../core/models/backend_chat_response.dart';
 import '../../../core/services/backend_api_service.dart';
+import '../../../core/services/pdf_report_service.dart';
 import '../models/smart_analyst_models.dart';
 import 'smart_analyst_theme.dart';
 import 'analyst_chat_history_sidebar.dart';
@@ -174,6 +174,14 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
 
   String _newConversationId() => 'c_${DateTime.now().microsecondsSinceEpoch}';
 
+  String _formatCurrentTimeLabel() {
+    final now = DateTime.now();
+    final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
+    final minute = now.minute.toString().padLeft(2, '0');
+    final period = now.hour < 12 ? 'ص' : 'م';
+    return '$hour12:$minute $period';
+  }
+
   void _initializeForCurrentFile() {
     final analysis = _analysis;
     final dataset = _mapOf(analysis['dataset']);
@@ -272,7 +280,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
         id: _activeSessionId,
         title: 'محادثة جديدة',
         fileName: widget.fileName,
-        timestamp: 'الآن',
+        timestamp: _formatCurrentTimeLabel(),
         icon: Icons.chat_bubble_outline_rounded,
         isActive: true,
         messageCount: 1,
@@ -339,10 +347,10 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
     );
 
     return AnalystChatMessage(
-      id: 'welcome_${_activeSessionId}',
+      id: 'welcome_$_activeSessionId',
       sender: AnalystMessageSender.ai,
       senderName: 'StockMind AI',
-      timestamp: 'الآن',
+      timestamp: _formatCurrentTimeLabel(),
       text: hasAnalysis
           ? 'مرحبًا بك. أصبحت نتائج تحليل ملف «${widget.fileName}» متاحة للمحادثة. اسألني عن الأرقام أو المنتجات أو المخزون، وسأستند إلى ما يثبته الملف فقط.'
           : 'مرحبًا بك في المحلل الذكي. لا توجد حاليًا نتيجة تحليل مرتبطة بهذه الشاشة؛ افتح المحادثة من لوحة الملف بعد اكتمال التحليل حتى أتمكن من الإجابة اعتمادًا على بياناته.',
@@ -381,13 +389,14 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
     final question = text.trim();
     if (question.isEmpty || _isStreaming) return;
 
+    final nowLabel = _formatCurrentTimeLabel();
     final requestSessionId = _activeSessionId;
     final requestConversationId = _conversationIds[requestSessionId]!;
     final userMessage = AnalystChatMessage(
       id: 'user_${DateTime.now().microsecondsSinceEpoch}',
       sender: AnalystMessageSender.user,
       senderName: 'أنت',
-      timestamp: 'الآن',
+      timestamp: nowLabel,
       text: question,
     );
 
@@ -395,22 +404,20 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
       _messages.add(userMessage);
       _streamingSessions.add(requestSessionId);
       _storeCurrentMessages();
-      if (_sessions.any(
-        (session) =>
-            session.id == _activeSessionId && session.title == 'محادثة جديدة',
-      )) {
-        _sessions = _sessions
-            .map(
-              (session) => session.id == _activeSessionId
-                  ? session.copyWith(
-                      title: question.length > 34
-                          ? '${question.substring(0, 34)}…'
-                          : question,
-                    )
-                  : session,
-            )
-            .toList();
-      }
+      _sessions = _sessions
+          .map(
+            (session) => session.id == _activeSessionId
+                ? session.copyWith(
+                    title: session.title == 'محادثة جديدة'
+                        ? (question.length > 34
+                              ? '${question.substring(0, 34)}…'
+                              : question)
+                        : session.title,
+                    timestamp: nowLabel,
+                  )
+                : session,
+          )
+          .toList();
     });
 
     if (widget.fileId == null ||
@@ -421,7 +428,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
           id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
           sender: AnalystMessageSender.ai,
           senderName: 'StockMind AI',
-          timestamp: 'الآن',
+          timestamp: _formatCurrentTimeLabel(),
           answerTitle: 'لا توجد نتيجة تحليل مرتبطة',
           answerStatus: 'insufficient',
           text:
@@ -446,7 +453,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
         id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
         sender: AnalystMessageSender.ai,
         senderName: 'StockMind AI',
-        timestamp: 'الآن',
+        timestamp: _formatCurrentTimeLabel(),
         answerTitle: response.title,
         answerStatus: response.status,
         text: response.answer,
@@ -481,7 +488,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
           id: 'ai_error_${DateTime.now().microsecondsSinceEpoch}',
           sender: AnalystMessageSender.ai,
           senderName: 'StockMind AI',
-          timestamp: 'الآن',
+          timestamp: _formatCurrentTimeLabel(),
           answerTitle: 'تعذر إكمال التحليل',
           answerStatus: 'error',
           text:
@@ -524,7 +531,10 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
       _sessions = _sessions
           .map(
             (session) => session.id == targetSessionId
-                ? session.copyWith(messageCount: targetMessages.length)
+                ? session.copyWith(
+                    messageCount: targetMessages.length,
+                    timestamp: message.timestamp,
+                  )
                 : session,
           )
           .toList();
@@ -533,6 +543,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
 
   void _handleNewChat() {
     final newId = _newSessionId();
+    final nowLabel = _formatCurrentTimeLabel();
     setState(() {
       _activeSessionId = newId;
       _conversationIds[newId] = _newConversationId();
@@ -543,7 +554,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
           id: newId,
           title: 'محادثة جديدة',
           fileName: widget.fileName,
-          timestamp: 'الآن',
+          timestamp: nowLabel,
           icon: Icons.chat_bubble_outline_rounded,
           isActive: true,
           messageCount: 1,
@@ -554,16 +565,58 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
   }
 
   void _handleClearCurrentSession() {
+    final nowLabel = _formatCurrentTimeLabel();
     setState(() {
       _conversationIds[_activeSessionId] = _newConversationId();
       _messages = [_buildWelcomeMessage()];
       _sessionMessages[_activeSessionId] = _messages;
       _streamingSessions.remove(_activeSessionId);
+      _sessions = _sessions
+          .map(
+            (session) => session.id == _activeSessionId
+                ? session.copyWith(
+                    title: 'محادثة جديدة',
+                    timestamp: nowLabel,
+                    messageCount: 1,
+                  )
+                : session,
+          )
+          .toList();
     });
   }
 
   void _handleRenameSession(String id) {
-    final textController = TextEditingController();
+    final existingTitle = _sessions
+        .firstWhere(
+          (s) => s.id == id,
+          orElse: () => AnalystChatSession(
+            id: id,
+            title: '',
+            fileName: widget.fileName,
+            timestamp: _formatCurrentTimeLabel(),
+            icon: Icons.chat_bubble_outline_rounded,
+          ),
+        )
+        .title;
+    final textController = TextEditingController(text: existingTitle);
+    void submitRename(BuildContext ctx) {
+      final updatedTitle = textController.text.trim();
+      if (updatedTitle.isNotEmpty) {
+        setState(() {
+          _sessions = _sessions.map((s) {
+            if (s.id == id) {
+              return s.copyWith(
+                title: updatedTitle,
+                timestamp: _formatCurrentTimeLabel(),
+              );
+            }
+            return s;
+          }).toList();
+        });
+      }
+      Navigator.pop(ctx);
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
@@ -572,6 +625,8 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
           title: const Text('إعادة تسمية الجلسة'),
           content: TextField(
             controller: textController,
+            autofocus: true,
+            onSubmitted: (_) => submitRename(ctx),
             decoration: const InputDecoration(
               hintText: 'أدخل الاسم الجديد للجلسة...',
             ),
@@ -582,19 +637,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
               child: const Text('إلغاء'),
             ),
             ElevatedButton(
-              onPressed: () {
-                if (textController.text.trim().isNotEmpty) {
-                  setState(() {
-                    _sessions = _sessions.map((s) {
-                      if (s.id == id) {
-                        return s.copyWith(title: textController.text.trim());
-                      }
-                      return s;
-                    }).toList();
-                  });
-                }
-                Navigator.pop(ctx);
-              },
+              onPressed: () => submitRename(ctx),
               style: ElevatedButton.styleFrom(
                 backgroundColor: SmartAnalystTheme.primary,
                 foregroundColor: Colors.white,
@@ -604,7 +647,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
           ],
         ),
       ),
-    );
+    ).then((_) => textController.dispose());
   }
 
   void _handleDeleteSession(String id) {
@@ -646,7 +689,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
                           id: _activeSessionId,
                           title: 'محادثة جديدة',
                           fileName: widget.fileName,
-                          timestamp: 'الآن',
+                          timestamp: _formatCurrentTimeLabel(),
                           icon: Icons.chat_bubble_outline_rounded,
                           isActive: true,
                           messageCount: 1,
@@ -676,83 +719,23 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
     );
   }
 
-  void _showTuneConservatismDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => Directionality(
-          textDirection: ui.TextDirection.rtl,
-          child: AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Row(
-              children: const [
-                Icon(Icons.tune_rounded, color: SmartAnalystTheme.primary),
-                SizedBox(width: 8),
-                Text('ضبط درجة التحفظ والصرامة الإحصائية'),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'تحدد درجة التحفظ مدى صرامة النموذج في رفض التنبؤات غير المكتملة رياضياً:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: SmartAnalystTheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('مستوى التحفظ الحالي:'),
-                    Text(
-                      '${(_conservatismLevel * 100).toInt()}%',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: SmartAnalystTheme.primary,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ],
-                ),
-                Slider(
-                  value: _conservatismLevel,
-                  min: 0.1,
-                  max: 1.0,
-                  divisions: 9,
-                  activeColor: SmartAnalystTheme.primary,
-                  onChanged: (val) {
-                    setDialogState(() => _conservatismLevel = val);
-                    setState(() => _conservatismLevel = val);
-                  },
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('مرن (توليدي)', style: TextStyle(fontSize: 10)),
-                    Text('متوازن', style: TextStyle(fontSize: 10)),
-                    Text('صارم للغاية (رياضي)', style: TextStyle(fontSize: 10)),
-                  ],
-                ),
-              ],
-            ),
-            actions: [
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: SmartAnalystTheme.primary,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('تطبيق الإعداد'),
-              ),
-            ],
-          ),
-        ),
+  void _handleExportPdf() {
+    final activeSession = _sessions.firstWhere(
+      (s) => s.id == _activeSessionId,
+      orElse: () => AnalystChatSession(
+        id: _activeSessionId,
+        title: 'محادثة التحليل الذكي',
+        fileName: widget.fileName,
+        timestamp: 'الآن',
+        icon: Icons.chat_bubble_outline_rounded,
       ),
+    );
+    PdfReportService.showSmartAnalystReportPreview(
+      context,
+      fileName: widget.fileName,
+      sessionTitle: activeSession.title,
+      messages: _messages,
+      contextData: _contextData,
     );
   }
 
@@ -802,13 +785,9 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
               children: [
                 _buildBreadcrumbsAndModelBadge(),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: _buildMemoryMetricBadge()),
-                    const SizedBox(width: 8),
-                    _buildTuneButton(),
-                  ],
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _buildMemoryMetricBadge(),
                 ),
               ],
             );
@@ -818,13 +797,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
             children: [
               Expanded(child: _buildBreadcrumbsAndModelBadge()),
               const SizedBox(width: 12),
-              Row(
-                children: [
-                  _buildMemoryMetricBadge(),
-                  const SizedBox(width: 8),
-                  _buildTuneButton(),
-                ],
-              ),
+              _buildMemoryMetricBadge(),
             ],
           );
         },
@@ -936,39 +909,6 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
     );
   }
 
-  Widget _buildTuneButton() {
-    return InkWell(
-      onTap: _showTuneConservatismDialog,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: SmartAnalystTheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(
-              Icons.tune_rounded,
-              size: 15,
-              color: SmartAnalystTheme.onSurface,
-            ),
-            SizedBox(width: 4),
-            Text(
-              'ضبط درجة التحفظ',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: SmartAnalystTheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // =========================================================================
   // Desktop 3-Column Layout (3 cols History, 6 cols Chat, 3 cols Context)
   // =========================================================================
@@ -1002,17 +942,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
               onSendMessage: _onSendMessage,
               onChangeSource: widget.onChangeSource,
               onClearSession: _handleClearCurrentSession,
-              onExportPdf: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Text(
-                      'جاري تصدير محادثة المحلل كتقرير PDF...',
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: SmartAnalystTheme.primary,
-                  ),
-                );
-              },
+              onExportPdf: _handleExportPdf,
               onSelectQuestion: (q) => _onSendMessage(q),
             ),
           ),
@@ -1083,6 +1013,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
               onSendMessage: _onSendMessage,
               onChangeSource: widget.onChangeSource,
               onClearSession: _handleClearCurrentSession,
+              onExportPdf: _handleExportPdf,
               onSelectQuestion: (q) => _onSendMessage(q),
             ),
           ),
@@ -1104,6 +1035,7 @@ class _SmartAnalystContentState extends State<SmartAnalystContent> {
         onSendMessage: _onSendMessage,
         onChangeSource: widget.onChangeSource,
         onClearSession: _handleClearCurrentSession,
+        onExportPdf: _handleExportPdf,
         onSelectQuestion: (q) => _onSendMessage(q),
       ),
     );

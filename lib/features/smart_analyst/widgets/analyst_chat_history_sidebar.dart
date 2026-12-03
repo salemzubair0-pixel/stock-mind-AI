@@ -3,7 +3,7 @@ import '../models/smart_analyst_models.dart';
 import 'smart_analyst_theme.dart';
 
 /// Conversation History Sidebar (Right column in RTL 3-column workspace)
-class AnalystChatHistorySidebar extends StatelessWidget {
+class AnalystChatHistorySidebar extends StatefulWidget {
   final List<AnalystChatSession> sessions;
   final String activeSessionId;
   final ValueChanged<String> onSelectSession;
@@ -24,9 +24,68 @@ class AnalystChatHistorySidebar extends StatelessWidget {
   });
 
   @override
+  State<AnalystChatHistorySidebar> createState() =>
+      _AnalystChatHistorySidebarState();
+}
+
+class _AnalystChatHistorySidebarState extends State<AnalystChatHistorySidebar> {
+  TextEditingController? _internalSearchController;
+
+  TextEditingController get _effectiveSearchController =>
+      widget.searchController ?? _internalSearchController!;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.searchController == null) {
+      _internalSearchController = TextEditingController();
+    }
+    _effectiveSearchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant AnalystChatHistorySidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchController != widget.searchController) {
+      (oldWidget.searchController ?? _internalSearchController)
+          ?.removeListener(_onSearchChanged);
+      if (widget.searchController == null && _internalSearchController == null) {
+        _internalSearchController = TextEditingController();
+      } else if (widget.searchController != null) {
+        _internalSearchController?.dispose();
+        _internalSearchController = null;
+      }
+      _effectiveSearchController.addListener(_onSearchChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _effectiveSearchController.removeListener(_onSearchChanged);
+    _internalSearchController?.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final sessions = widget.sessions;
+    final query = _effectiveSearchController.text.trim().toLowerCase();
+    final filteredSessions = query.isEmpty
+        ? sessions
+        : sessions
+              .where(
+                (s) =>
+                    s.title.toLowerCase().contains(query) ||
+                    s.fileName.toLowerCase().contains(query),
+              )
+              .toList(growable: false);
+
     final activeSession = sessions.firstWhere(
-      (s) => s.id == activeSessionId,
+      (s) => s.id == widget.activeSessionId,
       orElse: () => sessions.isNotEmpty
           ? sessions.first
           : const AnalystChatSession(
@@ -100,7 +159,7 @@ class AnalystChatHistorySidebar extends StatelessWidget {
           Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: onNewChat,
+              onTap: widget.onNewChat,
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding:
@@ -145,21 +204,29 @@ class AnalystChatHistorySidebar extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: TextField(
-              controller: searchController,
+              controller: _effectiveSearchController,
               style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'ابحث في سجل المحادثات...',
-                hintStyle: TextStyle(
+                hintStyle: const TextStyle(
                   fontSize: 11.5,
                   color: SmartAnalystTheme.outline,
                 ),
-                prefixIcon: Icon(
+                prefixIcon: const Icon(
                   Icons.search,
                   size: 18,
                   color: SmartAnalystTheme.outline,
                 ),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        color: SmartAnalystTheme.outline,
+                        onPressed: () => _effectiveSearchController.clear(),
+                        tooltip: 'مسح البحث',
+                      ),
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 9),
+                contentPadding: const EdgeInsets.symmetric(vertical: 9),
               ),
             ),
           ),
@@ -167,15 +234,25 @@ class AnalystChatHistorySidebar extends StatelessWidget {
 
           // 4. Chat List
           Expanded(
-            child: ListView.separated(
-              itemCount: sessions.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 6),
-              itemBuilder: (context, index) {
-                final session = sessions[index];
-                final isActive = session.id == activeSessionId;
-                return _buildChatSessionItem(context, session, isActive);
-              },
-            ),
+            child: filteredSessions.isEmpty
+                ? const Center(
+                    child: Text(
+                      'لا توجد محادثات مطابقة للبحث',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: SmartAnalystTheme.outline,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: filteredSessions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final session = filteredSessions[index];
+                      final isActive = session.id == widget.activeSessionId;
+                      return _buildChatSessionItem(context, session, isActive);
+                    },
+                  ),
           ),
           const SizedBox(height: 10),
 
@@ -216,7 +293,8 @@ class AnalystChatHistorySidebar extends StatelessWidget {
                   children: [
                     Expanded(
                       child: InkWell(
-                        onTap: () => onRenameSession?.call(activeSession.id),
+                        onTap: () =>
+                            widget.onRenameSession?.call(activeSession.id),
                         borderRadius: BorderRadius.circular(6),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -258,7 +336,8 @@ class AnalystChatHistorySidebar extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: InkWell(
-                        onTap: () => onDeleteSession?.call(activeSession.id),
+                        onTap: () =>
+                            widget.onDeleteSession?.call(activeSession.id),
                         borderRadius: BorderRadius.circular(6),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -349,7 +428,7 @@ class AnalystChatHistorySidebar extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onSelectSession(session.id),
+        onTap: () => widget.onSelectSession(session.id),
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -413,9 +492,9 @@ class AnalystChatHistorySidebar extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 120),
                     onSelected: (val) {
                       if (val == 'rename') {
-                        onRenameSession?.call(session.id);
+                        widget.onRenameSession?.call(session.id);
                       } else if (val == 'delete') {
-                        onDeleteSession?.call(session.id);
+                        widget.onDeleteSession?.call(session.id);
                       }
                     },
                     itemBuilder: (ctx) => [

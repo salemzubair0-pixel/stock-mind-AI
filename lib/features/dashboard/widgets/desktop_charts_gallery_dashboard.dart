@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/analysis_result_model.dart';
+import '../../../core/services/pdf_report_service.dart';
 import '../../analysis/models/dashboard_chart_data.dart';
 import '../../analysis/widgets/stockmind_logo_icon.dart';
 import 'dashboard_chart_painters.dart';
@@ -202,39 +203,9 @@ class _DesktopChartsGalleryDashboardState
         'isEnabled': true,
       },
       {
-        'id': 'sales-analysis',
-        'title': 'تحليل المبيعات',
-        'icon': Icons.point_of_sale_rounded,
-        'isEnabled': false,
-      },
-      {
-        'id': 'products-categories',
-        'title': 'المنتجات والفئات',
-        'icon': Icons.category_rounded,
-        'isEnabled': false,
-      },
-      {
-        'id': 'inventory-analysis',
-        'title': 'تحليل المخزون',
-        'icon': Icons.storefront_rounded,
-        'isEnabled': false,
-      },
-      {
         'id': 'alerts-recommendations',
         'title': 'التنبيهات والتوصيات',
         'icon': Icons.notifications_none_rounded,
-        'isEnabled': false,
-      },
-      {
-        'id': 'data-quality',
-        'title': 'جودة البيانات',
-        'icon': Icons.verified_user_outlined,
-        'isEnabled': false,
-      },
-      {
-        'id': 'analysis-history',
-        'title': 'سجل التحليلات',
-        'icon': Icons.history_rounded,
         'isEnabled': false,
       },
     ];
@@ -305,29 +276,6 @@ class _DesktopChartsGalleryDashboardState
                     isEnabled: item['isEnabled'] as bool,
                   ),
                 ],
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Color(0xFFEFF4FF), width: 1),
-              ),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.settings_outlined,
-                    size: 18, color: Color(0xFF64748B)),
-                SizedBox(width: 10),
-                Text(
-                  'الإعدادات',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
-                  ),
-                ),
               ],
             ),
           ),
@@ -517,7 +465,14 @@ class _DesktopChartsGalleryDashboardState
 
           // Export PDF Button
           ElevatedButton.icon(
-            onPressed: widget.onExportPdf,
+            onPressed: widget.onExportPdf ??
+                () => PdfReportService.showDashboardReportPreview(
+                      context,
+                      fileName: _data.fileName,
+                      chartData: _data,
+                      result: widget.result,
+                      reportTitle: 'التقرير البصري لمعرض الرسوم البيانية',
+                    ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF005B41),
               foregroundColor: Colors.white,
@@ -531,22 +486,6 @@ class _DesktopChartsGalleryDashboardState
             label: const Text(
               'تصدير ملف النسخ (PDF)',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(width: 14),
-
-          // User Avatar
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: Color(0xFF005B41),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: Colors.white,
-              size: 20,
             ),
           ),
         ],

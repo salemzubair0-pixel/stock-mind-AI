@@ -6,6 +6,7 @@ import '../../../core/models/backend_analysis_result.dart';
 import 'charts/backend_chart_spec.dart';
 import '../../../core/models/import_file_model.dart';
 import '../../../core/services/backend_api_service.dart';
+import '../../../core/services/pdf_report_service.dart';
 import '../../analysis/models/dashboard_chart_data.dart';
 import '../../analysis/widgets/file_processing_view.dart';
 import 'desktop_analysis_dashboard.dart';
@@ -245,8 +246,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         setState(() => _activeDesktopNav = newNavId);
       },
       onUploadNewFile: () => Navigator.of(context).maybePop(),
-      onExportPdf: () => _showNotification(
-          'جاري إعداد وتحميل التقرير التنفيذي بصيغة PDF...'),
+      onExportPdf: () => PdfReportService.showDashboardReportPreview(
+        context,
+        fileName: _backendResult?.fileName ?? widget.file.name,
+        backendDashboard: _backendDashboard,
+        backendAnalysis: _backendResult,
+        chartData: _chartData,
+        result: widget.result,
+      ),
       onReturnToUpload: () => Navigator.of(context).maybePop(),
       onViewProductAnalysis: () =>
           setState(() => _activeDesktopNav = 'charts-gallery'),

@@ -1,14 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/models/import_file_model.dart';
 import '../../../core/models/upload_state.dart';
 import '../../../core/services/backend_api_service.dart';
 import '../../../core/services/device_file_scanner.dart';
-import '../../../core/services/file_bytes_reader.dart';
 import '../../../core/services/file_analysis_service.dart';
 import '../../dashboard/widgets/dashboard_screen.dart';
 import 'file_import_web_view.dart';
@@ -23,12 +21,7 @@ class FileImportScreen extends StatefulWidget {
   State<FileImportScreen> createState() => _FileImportScreenState();
 }
 
-class _FileImportScreenState extends State<FileImportScreen>
-    with WidgetsBindingObserver {
-  static const MethodChannel _intentChannel = MethodChannel(
-    'com.example.stockmind_ai/intent',
-  );
-
+class _FileImportScreenState extends State<FileImportScreen> {
   ImportUploadState _uploadState = ImportUploadState.idle;
   ImportFileModel _currentFile = ImportFileModel.empty();
   ImportFileModel? _selectedFileModel;
@@ -45,122 +38,21 @@ class _FileImportScreenState extends State<FileImportScreen>
   bool _checkingBackend = false;
   String _backendStatusText = 'لم يتم فحص الاتصال بعد';
 
-  bool _scanningDeviceFiles = false;
-  List<DiscoveredFileItem> _discoveredFiles = const [];
-  String? _incomingPathBeingRead;
-
-  bool get _supportsAndroidFileImport =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _setupIntentChannel();
-
-    // Delay platform, file-system, and network work until the first frame has
-    // been rendered so the import screen appears immediately.
+    // Delay network work until the first frame renders so the import screen appears immediately.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.checkBackendOnStart) _checkBackendHealth();
-      if (_supportsAndroidFileImport) {
-        _scanDeviceFiles();
-        _checkInitialIntent();
-      }
     });
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _operationToken++;
     _uploadClient?.close();
     _uploadClient = null;
-    // Prevent a lingering native callback from trying to update this screen.
-    if (!kIsWeb) {
-      _intentChannel.setMethodCallHandler(null);
-    }
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _supportsAndroidFileImport) {
-      // Files dropped into the emulator or chosen in another app may become
-      // visible after returning to StockMind. Also check for a new VIEW/SEND
-      // intent delivered while this activity was paused.
-      _scanDeviceFiles(forceRefresh: true);
-      _checkInitialIntent();
-    }
-  }
-
-  void _setupIntentChannel() {
-    if (kIsWeb) return;
-
-    _intentChannel.setMethodCallHandler((call) async {
-      if (call.method != 'onFileReceived') return;
-
-      final data = call.arguments;
-      if (data is! Map) return;
-
-      final path = data['path']?.toString();
-      final name = data['name']?.toString() ?? 'imported_file.xlsx';
-      if (path == null || path.trim().isEmpty) return;
-
-      await _loadAndStageFilePath(path, name);
-    });
-  }
-
-  Future<void> _checkInitialIntent() async {
-    if (kIsWeb || !_supportsAndroidFileImport) return;
-
-    try {
-      final value = await _intentChannel.invokeMethod<dynamic>(
-        'getIncomingFile',
-      );
-      if (value is! Map) return;
-
-      final path = value['path']?.toString();
-      final name = value['name']?.toString() ?? 'imported_file.xlsx';
-      if (path == null || path.trim().isEmpty) return;
-
-      await _loadAndStageFilePath(path, name);
-    } on MissingPluginException {
-      // The app may run on a desktop target where the Android channel does
-      // not exist. The regular system picker remains available in that case.
-    } on PlatformException catch (error) {
-      if (mounted) {
-        _showMessage('تعذر استقبال الملف من Android: ${error.message ?? error.code}');
-      }
-    } catch (error) {
-      if (mounted) _showMessage('تعذر فحص الملف الوارد: ${_readableError(error)}');
-    }
-  }
-
-  Future<void> _loadAndStageFilePath(String path, String fileName) async {
-    if (kIsWeb || !_supportsAndroidFileImport) return;
-    if (_uploadState == ImportUploadState.uploading) {
-      _showMessage('انتظر انتهاء الرفع الحالي قبل استيراد ملف آخر.');
-      return;
-    }
-    if (_incomingPathBeingRead == path) return;
-
-    _incomingPathBeingRead = path;
-    try {
-      if (!await localFileExists(path)) {
-        throw Exception('الملف الوارد لم يعد متاحًا على الجهاز.');
-      }
-
-      final bytes = await readFileBytes(path);
-      await _stageFileBytes(bytes: bytes, fileName: fileName);
-    } catch (error) {
-      if (mounted) {
-        _showMessage(
-          'تعذرت قراءة الملف الذي أُرسل إلى التطبيق. استخدم «اختيار الملف» لفتحه من مدير ملفات Android. ${_readableError(error)}',
-        );
-      }
-    } finally {
-      _incomingPathBeingRead = null;
-    }
   }
 
   Future<void> _checkBackendHealth() async {
@@ -191,25 +83,6 @@ class _FileImportScreenState extends State<FileImportScreen>
     }
   }
 
-  Future<void> _scanDeviceFiles({bool forceRefresh = false}) async {
-    if (!_supportsAndroidFileImport || _scanningDeviceFiles) return;
-
-    setState(() => _scanningDeviceFiles = true);
-    try {
-      final files = await DeviceFileScanner.scanDeviceFiles(
-        forceRefresh: forceRefresh,
-      );
-      if (!mounted) return;
-      setState(() => _discoveredFiles = files);
-    } catch (_) {
-      // Android storage access is restricted on some OS versions. Do not fail
-      // the import screen; the system file picker is the safe fallback.
-      if (mounted) setState(() => _discoveredFiles = const []);
-    } finally {
-      if (mounted) setState(() => _scanningDeviceFiles = false);
-    }
-  }
-
   Future<void> _handlePickFile() async {
     if (_uploadState == ImportUploadState.uploading) return;
 
@@ -235,27 +108,13 @@ class _FileImportScreenState extends State<FileImportScreen>
     }
   }
 
-  /// Shared import path for the system picker, browser drag-and-drop, Android
-  /// file intents, and files discovered in emulator storage.
+  /// Shared import path for the system picker and web/desktop drag-and-drop.
   Future<void> _handleDroppedFile(List<int> bytes, String fileName) async {
     if (_uploadState == ImportUploadState.uploading) return;
     try {
       await _stageFileBytes(bytes: bytes, fileName: fileName);
     } catch (error) {
       if (mounted) _showMessage(_readableError(error));
-    }
-  }
-
-  Future<void> _handleSelectDiscoveredFile(DiscoveredFileItem file) async {
-    if (_uploadState == ImportUploadState.uploading) return;
-    try {
-      final bytes = await file.readBytes();
-      await _stageFileBytes(bytes: bytes, fileName: file.cleanFileName);
-    } catch (error) {
-      if (!mounted) return;
-      _showMessage(
-        'لم يتمكن Android من قراءة هذا المسار مباشرة. اضغط «اختيار الملف» وافتح الملف من مدير الملفات. ${_readableError(error)}',
-      );
     }
   }
 
@@ -462,7 +321,6 @@ class _FileImportScreenState extends State<FileImportScreen>
         );
       }
     }
-    if (_supportsAndroidFileImport) _scanDeviceFiles(forceRefresh: true);
   }
 
   void _handleProceedToProcessing() {
@@ -563,11 +421,6 @@ class _FileImportScreenState extends State<FileImportScreen>
       checkingBackend: _checkingBackend,
       backendStatusText: _backendStatusText,
       onRefreshBackendStatus: _checkBackendHealth,
-      showDeviceFiles: _supportsAndroidFileImport,
-      discoveredFiles: _discoveredFiles,
-      scanningDeviceFiles: _scanningDeviceFiles,
-      onRefreshDeviceFiles: () => _scanDeviceFiles(forceRefresh: true),
-      onSelectDiscoveredFile: _handleSelectDiscoveredFile,
     );
   }
 }

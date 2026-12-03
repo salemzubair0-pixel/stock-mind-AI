@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../models/smart_analyst_models.dart';
 import 'smart_analyst_theme.dart';
 import 'analyst_message_cards.dart';
@@ -35,6 +36,36 @@ class _AnalystConversationWorkspaceState
     extends State<AnalystConversationWorkspace> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  bool _autoFollowBottom = true;
+  late int _lastMessageCount;
+  String? _lastMessageId;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastMessageCount = widget.messages.length;
+    _lastMessageId =
+        widget.messages.isNotEmpty ? widget.messages.last.id : null;
+  }
+
+  @override
+  void didUpdateWidget(covariant AnalystConversationWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final currentCount = widget.messages.length;
+    final currentLastId =
+        widget.messages.isNotEmpty ? widget.messages.last.id : null;
+    final hasNewMessage = currentCount > _lastMessageCount ||
+        (currentLastId != null && currentLastId != _lastMessageId);
+    final streamingStarted = widget.isStreaming && !oldWidget.isStreaming;
+
+    _lastMessageCount = currentCount;
+    _lastMessageId = currentLastId;
+
+    if (hasNewMessage || streamingStarted) {
+      _autoFollowBottom = true;
+      _scrollToBottom();
+    }
+  }
 
   @override
   void dispose() {
@@ -43,33 +74,61 @@ class _AnalystConversationWorkspaceState
     super.dispose();
   }
 
+  void _scrollToBottom({bool animate = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients || !_autoFollowBottom) {
+        return;
+      }
+      final target = _scrollController.position.maxScrollExtent;
+      if (animate) {
+        _scrollController
+            .animateTo(
+              target,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+            )
+            .then((_) {
+          if (!mounted ||
+              !_scrollController.hasClients ||
+              !_autoFollowBottom) {
+            return;
+          }
+          final updatedMax = _scrollController.position.maxScrollExtent;
+          if ((updatedMax - _scrollController.position.pixels).abs() > 2) {
+            _scrollController.jumpTo(updatedMax);
+          }
+        });
+      } else {
+        _scrollController.jumpTo(target);
+      }
+    });
+  }
+
   void _keepConversationAtBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
+      if (!mounted || !_scrollController.hasClients) return;
       final position = _scrollController.position;
       final distanceFromBottom = position.maxScrollExtent - position.pixels;
-      if (distanceFromBottom <= 160) {
+      if (_autoFollowBottom || distanceFromBottom <= 160) {
         _scrollController.jumpTo(position.maxScrollExtent);
       }
     });
   }
 
+  void _handleSelectQuestion(String question) {
+    if (widget.isStreaming) return;
+    _autoFollowBottom = true;
+    widget.onSelectQuestion?.call(question);
+    _scrollToBottom();
+  }
+
   void _handleSend() {
     final text = _inputController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || widget.isStreaming) return;
     _inputController.clear();
+    _autoFollowBottom = true;
     widget.onSendMessage(text);
-
-    // Auto-scroll to bottom after frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    _scrollToBottom();
   }
 
   Widget _buildBannerTitleAndStatus() {
@@ -320,33 +379,54 @@ class _AnalystConversationWorkspaceState
 
         // 2. Scrollable Message Stream
         Expanded(
-          child: ListView.separated(
-            key: const Key('analyst_messages_list'),
-            controller: _scrollController,
-            itemCount: widget.messages.length + (widget.isStreaming ? 1 : 0),
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (index < widget.messages.length) {
-                final message = widget.messages[index];
-                if (message.sender == AnalystMessageSender.user) {
-                  return UserMessageBubble(message: message);
-                } else if (message.suggestedQuestions != null &&
-                    message.suggestedQuestions!.isNotEmpty) {
-                  return AiWelcomeCard(
-                    message: message,
-                    onSelectQuestion: widget.onSelectQuestion,
-                  );
-                } else {
-                  return AiAnalyticalResponseCard(
-                    key: ValueKey(message.id),
-                    message: message,
-                    onTypingUpdate: _keepConversationAtBottom,
-                  );
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is UserScrollNotification &&
+                  notification.direction == ScrollDirection.forward) {
+                _autoFollowBottom = false;
+              } else if (notification is ScrollUpdateNotification) {
+                final delta = notification.scrollDelta ?? 0;
+                final distanceFromBottom =
+                    notification.metrics.maxScrollExtent -
+                    notification.metrics.pixels;
+                if (delta < -4 && distanceFromBottom > 60) {
+                  _autoFollowBottom = false;
+                } else if (delta >= 0 && distanceFromBottom <= 24) {
+                  _autoFollowBottom = true;
                 }
-              } else {
-                return const AiStreamingIndicatorCard();
               }
+              return false;
             },
+            child: ListView.separated(
+              key: const Key('analyst_messages_list'),
+              controller: _scrollController,
+              itemCount: widget.messages.length + (widget.isStreaming ? 1 : 0),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                if (index < widget.messages.length) {
+                  final message = widget.messages[index];
+                  if (message.sender == AnalystMessageSender.user) {
+                    return UserMessageBubble(message: message);
+                  } else if (message.suggestedQuestions != null &&
+                      message.suggestedQuestions!.isNotEmpty) {
+                    return AiWelcomeCard(
+                      message: message,
+                      onSelectQuestion: widget.onSelectQuestion == null
+                          ? null
+                          : _handleSelectQuestion,
+                    );
+                  } else {
+                    return AiAnalyticalResponseCard(
+                      key: ValueKey(message.id),
+                      message: message,
+                      onTypingUpdate: _keepConversationAtBottom,
+                    );
+                  }
+                } else {
+                  return const AiStreamingIndicatorCard();
+                }
+              },
+            ),
           ),
         ),
         const SizedBox(height: 12),

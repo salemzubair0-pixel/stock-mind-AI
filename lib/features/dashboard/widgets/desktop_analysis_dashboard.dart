@@ -523,24 +523,6 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
         'isEnabled': true,
       },
       {
-        'id': 'sales-analysis',
-        'title': 'تحليل المبيعات',
-        'icon': Icons.point_of_sale_rounded,
-        'isEnabled': false,
-      },
-      {
-        'id': 'products-categories',
-        'title': 'المنتجات والفئات',
-        'icon': Icons.category_rounded,
-        'isEnabled': false,
-      },
-      {
-        'id': 'inventory-analysis',
-        'title': 'تحليل المخزون',
-        'icon': Icons.storefront_rounded,
-        'isEnabled': false,
-      },
-      {
         'id': 'ai-market-analyst',
         'title': 'المحلل الذكي',
         'icon': Icons.psychology_rounded,
@@ -551,18 +533,6 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
         'title': 'التنبيهات والتوصيات',
         'icon': Icons.notifications_active_outlined,
         'isEnabled': true,
-      },
-      {
-        'id': 'data-quality',
-        'title': 'جودة البيانات',
-        'icon': Icons.verified_user_outlined,
-        'isEnabled': false,
-      },
-      {
-        'id': 'analysis-history',
-        'title': 'سجل التحليلات',
-        'icon': Icons.history_rounded,
-        'isEnabled': false,
       },
     ];
 
@@ -636,38 +606,6 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
                   ),
                 ],
               ],
-            ),
-          ),
-
-          // Bottom Settings link
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Color(0xFFEFF4FF), width: 1),
-              ),
-            ),
-            child: InkWell(
-              onTap: () {},
-              borderRadius: BorderRadius.circular(8),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    Icon(Icons.settings_outlined,
-                        size: 18, color: Color(0xFF64748B)),
-                    SizedBox(width: 10),
-                    Text(
-                      'الإعدادات',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ],
@@ -851,48 +789,6 @@ class _DesktopAnalysisDashboardState extends State<DesktopAnalysisDashboard> {
       ),
       child: Row(
         children: [
-          // User Avatar
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: Color(0xFF005B41),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Language toggle
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.language_rounded,
-                    size: 14, color: Color(0xFF475569)),
-                SizedBox(width: 6),
-                Text(
-                  'العربية',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-
           // Primary Button: رفع ملف جديد / تحليل جديد
           ElevatedButton.icon(
             onPressed: widget.onUploadNewFile,

@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/import_file_model.dart';
 import '../../../core/models/upload_state.dart';
-import '../../../core/services/device_file_scanner.dart';
 import '../../../core/theme/app_theme.dart';
-import '../widgets/android_detected_files_panel.dart';
 import '../widgets/backend_connection_status.dart';
 import '../widgets/diagnostics_sidebar.dart';
 import '../widgets/discovered_schema_preview.dart';
 import '../widgets/file_dropzone_card.dart';
 import '../widgets/file_preview_card.dart';
-import '../widgets/quick_import_options.dart';
 import '../widgets/upload_error_card.dart';
 import '../widgets/upload_progress_card.dart';
 import '../widgets/upload_success_card.dart';
 import '../widgets/web_compliance_footer.dart';
+import '../widgets/web_feature_highlight_cards.dart';
 import '../widgets/web_header_bar.dart';
 
 class FileImportWebView extends StatelessWidget {
@@ -31,11 +29,6 @@ class FileImportWebView extends StatelessWidget {
   final bool checkingBackend;
   final String backendStatusText;
   final VoidCallback onRefreshBackendStatus;
-  final bool showDeviceFiles;
-  final List<DiscoveredFileItem> discoveredFiles;
-  final bool scanningDeviceFiles;
-  final VoidCallback onRefreshDeviceFiles;
-  final ValueChanged<DiscoveredFileItem> onSelectDiscoveredFile;
 
   const FileImportWebView({
     super.key,
@@ -53,11 +46,6 @@ class FileImportWebView extends StatelessWidget {
     required this.checkingBackend,
     required this.backendStatusText,
     required this.onRefreshBackendStatus,
-    required this.showDeviceFiles,
-    required this.discoveredFiles,
-    required this.scanningDeviceFiles,
-    required this.onRefreshDeviceFiles,
-    required this.onSelectDiscoveredFile,
   });
 
   @override
@@ -309,15 +297,6 @@ class FileImportWebView extends StatelessWidget {
                 onFileDropped: onFileDropped,
               ),
             ),
-            if (showDeviceFiles) ...[
-              const SizedBox(height: 16),
-              AndroidDetectedFilesPanel(
-                files: discoveredFiles,
-                isScanning: scanningDeviceFiles,
-                onRefresh: onRefreshDeviceFiles,
-                onSelectFile: onSelectDiscoveredFile,
-              ),
-            ],
             const SizedBox(height: 36),
             const WebFeatureHighlightCards(),
           ],

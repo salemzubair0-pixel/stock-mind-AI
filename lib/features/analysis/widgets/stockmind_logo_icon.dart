@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 /// StockMind AI Logo / Trend Chart Icon converted from SVG:
@@ -29,6 +31,22 @@ class StockMindLogoIcon extends StatelessWidget {
     this.borderRadius,
     this.shadows,
   });
+
+  /// Renders the StockMind AI logo to PNG bytes for PDF reports and exports.
+  static Future<Uint8List?> renderPngBytes({int size = 192}) async {
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final painter = _StockMindLogoPainter();
+      painter.paint(canvas, Size(size.toDouble(), size.toDouble()));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(size, size);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

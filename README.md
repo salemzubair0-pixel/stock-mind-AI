@@ -1,17 +1,67 @@
-# stockmind_ai
+# StockMind AI — منصة التحليلات الذكية والمحلل المالي والتشغيلي
 
-A new Flutter project.
+**StockMind AI** هو تطبيق **ويب وسطح مكتب (Web & Windows Desktop)** مطوّر بـ **Flutter** ومتصل بخادم تحليل ذكي بـ **Django & Pandas**، يحوّل ملفات المبيعات والمخزون (`Excel` و`CSV`) خلال ثوانٍ إلى لوحة مؤشرات تنفيذية، ورسوم بيانية تفاعلية، ومحلل ذكي يتحاور مع البيانات بدقة وموثوقية مع إمكانية تصدير تقارير **PDF** بشعار المشروع.
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## أين وكيف يُستخدم الذكاء الاصطناعي في المشروع؟
 
-A few resources to get you started if this is your first Flutter project:
+يعتمد **StockMind AI** على الذكاء الاصطناعي كطبقة فهم واستدلال مساعدة فوق الحسابات الإحصائية الدقيقة (Pandas) بحيث لا يختلق أرقاماً خارج الملف:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. **الفهم الدلالي التلقائي للأعمدة (`DataUnderstandingService`)**:
+   - **أين؟** عند بدء تحليل أي ملف مرفوع عبر نقطة `/api/upload/<file_id>/analyze/`.
+   - **كيف؟** يتعرف النموذج تلقائياً على معنى كل عمود ودوره التجاري (المبيعات، المنتج، الفئة، الكمية، التكلفة، المخزون، التاريخ، العميل...) حتى مع اختلاف مسميات الأعمدة بالعربية أو الإنجليزية دون إلزام المستخدم بقالب جدول محدد، ثم يستخدم محرك Pandas هذا الفهم لحساب المؤشرات والرسوم بدقة رياضية.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+2. **المحلل الذكي التفاعلي المقيّد بالبيانات (`Smart Analyst` + `ChatGroundingService`)**:
+   - **أين؟** في شاشة **المحلل الذكي** داخل التطبيق عبر نقطة `/api/upload/<file_id>/chat/`.
+   - **كيف؟** يقترح أسئلة استرشادية مبنية على الأعمدة المكتشفة فعلياً في الملف، ويجيب عن أسئلة المستخدم باللغة العربية اعتماداً على الحقائق المحسوبة فقط، مع إرفاق جدول **«الأدلة الرقمية»** وملاحظة **«الشفافية الإحصائية»**، ورفض الإجابة بوضوح عند نقص البيانات (`بيانات غير كافية`) بدلاً من التخمين.
+
+3. **استخلاص التنبيهات والتوصيات التشغيلية (`Alerts & Recommendations`)**:
+   - **أين؟** في لوحة التحليل وقسم **التنبيهات والتوصيات**.
+   - **كيف؟** يبرز الانحرافات الحرجة وملاحظات المخزون وجودة البيانات ويقترح توصيات عملية مرتبطة بمؤشرات الملف.
+
+4. **معمارية هجينة سريعة مع خطة احتياطية تلقائية (`Groq` + `Ollama Fallback`)**:
+   - يعمل الخادم افتراضياً عبر **Groq** (`openai/gpt-oss-20b`) لتحقيق استجابة سريعة (ثوانٍ معدودة) أثناء العرض.
+   - في حال انتهاء الحد المجاني لـ Groq أو تعذر الاتصال بالإنترنت، يتحول الخادم **تلقائياً** في نفس الطلب إلى نموذج **Ollama** المحلي (`qwen3:1.7b`) لضمان عدم توقف الخدمة.
+
+---
+
+## طريقة التشغيل والتثبيت
+
+### أولاً: للمحكمين والمستخدمين (نسخة ويندوز الجاهزة — موصى بها)
+1. نزّل ملف التثبيت `StockMind_AI_Setup_v1.0.0.exe` من صفحة **Releases** (أو من مجلد `dist/` بعد البناء).
+   - **بصمة التحقق الأمنية (SHA-256)**: `0386693B6DBD3B8485E4BD6BFC0A2910B1CBA0E43C96446B8687AC44D130AD5D`
+2. شغّل المثبّت واتبع الخطوات (لا يحتاج صلاحيات مسؤول ولا يتطلب تثبيت Flutter أو Python).
+   - *ملاحظة*: إذا ظهرت نافذة **Windows SmartScreen** لأن الحزمة بدون شهادة توقيع تجارية، اضغط **More info (معلومات إضافية)** ← **Run anyway (التشغيل على أي حال)**.
+3. بعد فتح التطبيق:
+   - ارفع ملف مبيعات أو مخزون بصيغة `.csv` أو `.xlsx` أو `.xls` عبر **اختيار الملف** أو السحب والإفلات (Drag & Drop).
+   - اضغط **متابعة للتحليل** لاستعراض لوحة المؤشرات والرسوم البيانية التفاعلية.
+   - انتقل إلى **المحلل الذكي** لطرح أسئلتك أو اختيار أحد الأسئلة المقترحة.
+   - اضغط **طباعة وحفظ التقرير (PDF)** في اللوحة أو أيقونة **PDF** في المحلل الذكي لتصدير تقرير منسق بشعار المشروع.
+
+### ثانياً: التشغيل من الكود المصدري (للمطورين)
+**المتطلبات**: Flutter SDK (Dart `^3.12.2`)، وللتشغيل على ويندوز يلزم Visual Studio مع Desktop development with C++.
+
+```bash
+# 1. تثبيت الحزم
+flutter pub get
+
+# 2. تشغيل التطبيق على سطح المكتب (Windows)
+flutter run -d windows
+
+# 3. أو تشغيل نسخة الويب (Chrome)
+flutter run -d chrome
+```
+
+---
+
+## التقنيات والبنية الأساسية للمشروع
+- **الواجهة الأمامية (`Flutter` — Web & Windows Desktop)**:
+  - `lib/features/file_import/`: استيراد الملفات وفحص الاتصال بالخادم والسحب والإفلات.
+  - `lib/features/dashboard/`: لوحة التحليل التنفيذية ومعرض الرسوم البيانية التفاعلية (`fl_chart`).
+  - `lib/features/smart_analyst/`: واجهة المحلل الذكي، إدارة الجلسات، والأدلة الرقمية.
+  - `lib/features/alerts_recommendations/`: لوحة التنبيهات والتوصيات التشغيلية.
+  - `lib/core/services/backend_api_service.dart`: الاتصال بواجهة برمجة التطبيقات الخلفية.
+  - `lib/core/services/pdf_report_service.dart`: تصميم وتوليد ومعاينة تقارير PDF بشعار المشروع (`pdf` و`printing`).
+- **التحزيم (`installer/`)**:
+  - `installer/stockmind_ai.iss` و`installer/build_installer.ps1`: إعدادات حزمة Inno Setup 6.
